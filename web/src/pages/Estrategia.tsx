@@ -1,32 +1,39 @@
 import { Fragment } from 'react'
 import { Indicadores } from '../components/Indicadores'
-import { Barra, COLOR_SEMAFORO, EtiquetaDato, Semaforo, Seccion, Tabla, Tarjeta } from '../components/ui'
+import { Bloque, Pagina, TextoVacio, useCriticosDe, type Critico } from '../components/Profundidad'
+import { Barra, COLOR_SEMAFORO, EtiquetaDato, Semaforo, Tabla, Tarjeta } from '../components/ui'
 import { mes, num, tendenciaTexto } from '../lib/formato'
 import { PERSPECTIVAS, useTablero } from '../lib/tablero'
 import type { Accion } from '../lib/tipos'
-import { Indice, useAncla } from './comun'
+import { useAncla } from './comun'
 
 const FASE: Record<Accion['fase'], string> = { 'No iniciada': '#c9d1dc', 'En curso': '#2a78d6', Terminada: '#1e7d4f', 'Sin fechas': '#c9d1dc' }
 
 export default function Estrategia() {
   useAncla()
   return (
-    <>
-      <Indice enlaces={[['mapa', 'Mapa estratégico'], ['bsc', 'Indicadores del BSC'], ['diagnostico', 'Diagnóstico'], ['plan', 'Plan de acción'], ['riesgos', 'Riesgos'], ['supuestos', 'Supuestos']]} />
+    <Pagina titulo="Estrategia de TI" descripcion="BSC de TI: mapa estratégico, indicadores, diagnóstico, plan de acción, riesgos y supuestos del modelo.">
       <Mapa />
       <TablaBsc />
       <Diagnostico />
       <Plan />
       <Riesgos />
       <Supuestos />
-    </>
+    </Pagina>
   )
 }
 
 function Mapa() {
   const { D, IND, filtros, abrirIndicador } = useTablero()
+  const crit: Critico[] = D.objetivos_bsc.map((o) => {
+    const rojos = D.indicadores.filter((i) => i.objetivo_bsc === o.codigo && i.estado?.semaforo === 'rojo')
+    return { clave: o.codigo, forma: 'rojo' as const, texto: `${o.codigo} ${o.nombre}`, valor: rojos.length, nota: rojos.map((i) => i.nombre).slice(0, 2).join(' · '),
+      abrir: rojos[0] ? () => abrirIndicador(rojos[0].id) : undefined, n: rojos.length }
+  }).filter((c) => c.n > 0).sort((a, b) => b.n - a.n).slice(0, 4)
   return (
-    <Seccion id="mapa" titulo="Mapa estratégico del BSC de TI" descripcion="Cuatro perspectivas, diez objetivos y sus relaciones causa-efecto. Cada indicador abre su detalle.">
+    <Bloque id="estrategia.mapa" ancla="mapa" titulo="Mapa estratégico del BSC de TI"
+      conclusion={`Cuatro perspectivas y ${D.objetivos_bsc.length} objetivos con sus relaciones causa-efecto. Afuera, los objetivos con indicadores en rojo.`}
+      criticos={crit} vacio="Ningún objetivo con indicadores en rojo" contenido="Las 4 perspectivas con sus objetivos, indicadores (clic para el detalle) y acciones">
       <div className="flex flex-col gap-3">
         {PERSPECTIVAS.filter((p) => !filtros.perspectiva || p === filtros.perspectiva).map((p, k) => (
           <div key={p} className="grid grid-cols-1 gap-3 md:grid-cols-[170px_1fr]">
@@ -60,15 +67,18 @@ function Mapa() {
           </div>
         ))}
       </div>
-    </Seccion>
+    </Bloque>
   )
 }
 
 function TablaBsc() {
   const { D, pasaFiltros, abrirIndicador } = useTablero()
   const bsc = D.indicadores.filter((i) => i.objetivo_bsc && pasaFiltros(i))
+  const c = useCriticosDe(bsc.map((i) => i.id))
   return (
-    <Seccion id="bsc" titulo="Indicadores del BSC" descripcion="Valor frente a la meta a la fecha del corte. La meta a la fecha interpola entre la meta del año anterior y la del año en curso, para no comparar hoy contra la meta de 2030.">
+    <Bloque id="estrategia.bsc" ancla="bsc" titulo="Indicadores del BSC"
+      conclusion={`${c.enMeta} de ${c.total} en meta. La meta a la fecha interpola entre la meta del año anterior y la del año en curso, para no comparar hoy contra la de 2030.`}
+      criticos={c.items} vacio={<TextoVacio enMeta={c.enMeta} total={c.total} />} contenido={`Tabla de los ${bsc.length} indicadores: valor, meta a la fecha, cumplimiento, estado y tendencia`}>
       <Tarjeta>
         <Tabla columnas={['Código', 'Indicador', 'Valor', 'Meta a la fecha', 'Cumplimiento', 'Estado', 'Tendencia', 'Tipo', 'Dato']} minimo={980}>
           {bsc.map((i) => {
@@ -88,7 +98,7 @@ function TablaBsc() {
           })}
         </Tabla>
       </Tarjeta>
-    </Seccion>
+    </Bloque>
   )
 }
 
@@ -99,8 +109,12 @@ function Diagnostico() {
     return { n: it[0]?.elemento_nombre, t: it.reduce((a, x) => a + x.valor, 0), it }
   })
   const tot = el.reduce((a, e) => a + e.t, 0)
+  const debil = [...el].sort((a, b) => a.t - b.t)[0]
   return (
-    <Seccion id="diagnostico" titulo="Diagnóstico situacional del BSC" descripcion="Los cuatro elementos de la gestión basada en scorecards: 40 enunciados calificados de 0 a 10 por el equipo Nexus como observador externo.">
+    <Bloque id="estrategia.diagnostico" ancla="diagnostico" titulo="Diagnóstico situacional del BSC"
+      conclusion={`${tot} de 400: la estrategia está bien definida, pero todavía no opera como sistema de gestión.`}
+      criticos={[{ forma: 'amarillo', texto: `Elemento más débil: ${debil?.n}`, valor: `${debil?.t}/100`, nota: debil?.it.slice().sort((a, b) => a.valor - b.valor).slice(0, 2).map((x) => x.enunciado).join('; ') }]}
+      contenido="Los 4 elementos de la gestión basada en scorecards (40 enunciados de 0 a 10)">
       <Tarjeta etiqueta="Estimado">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.3fr_1fr]">
           <div className="flex flex-col gap-4">
@@ -115,23 +129,33 @@ function Diagnostico() {
           <div className="flex flex-col gap-3">
             <span className="cifra text-[56px] font-semibold leading-none">{tot}<span className="text-lg font-normal text-tinta-2"> de 400</span></span>
             <p className="m-0 text-[14px] leading-relaxed">La estrategia está bien definida, pero todavía no opera como sistema de gestión: lo que se resuelve pensando está avanzado; lo que exige medir, asignar recursos y sostener rutinas aún no existe.</p>
-            <p className="m-0 text-[13px] text-tinta-2">Coincide con los tres diagnósticos COBIT: la brecha no es de visión sino de institucionalización (medición, presupuesto, cascada y seguimiento).</p>
           </div>
         </div>
       </Tarjeta>
-    </Seccion>
+    </Bloque>
   )
 }
 
 function Plan() {
   const { D } = useTablero()
-  const corte = D.config.corte_plan.slice(0, 7)
+  const corte = D.cortes.vigente
   const desde = 2026, meses = 60
   const pos = (s: string) => { const [y, m] = s.split('-').map(Number); return (((y - desde) * 12 + m - 1) / meses) * 100 }
   const rutas = [...new Set(D.plan.map((a) => a.ruta))]
   const fases = (['Terminada', 'En curso', 'No iniciada', 'Sin fechas'] as const).map((f) => [f, D.plan.filter((a) => a.fase === f).length] as const)
+  const { abrirDetalle } = useTablero()
+  const ind = useCriticosDe(['39', '40'], 2)
+  const desviadas = D.plan.filter((a) => (a.fase === 'En curso' || a.fase === 'Terminada') && ((a.gasto_plan && (a.gasto_real / a.gasto_plan - 1) * 100 > 10) || (a.gasto_real && a.avance / a.gasto_real < 0.85)))
+  const sinFechas = D.plan.filter((a) => a.fase === 'Sin fechas')
+  const crit: Critico[] = [
+    ...ind.items,
+    ...desviadas.slice(0, 2).map((a) => ({ clave: a.codigo, forma: 'rojo' as const, texto: `${a.codigo} ${a.accion}`, valor: `${num((a.gasto_real / a.gasto_plan - 1) * 100, 1)} %`, nota: `Gasto sobre el plan · ${a.responsable}`, abrir: () => abrirDetalle('accion', a.codigo) })),
+    ...(sinFechas.length ? [{ forma: 'amarillo' as const, texto: 'Acciones sin fechas en la BD del BSC', valor: sinFechas.length, nota: sinFechas.map((a) => a.codigo).join(', ') }] : []),
+  ].slice(0, 4)
   return (
-    <Seccion id="plan" titulo="Plan de acción" elementos="#39 a 42" descripcion={<>Las 22 acciones de la BD del BSC. Las fases se calculan con el corte del plan ({mes(corte, true)}); el avance y el gasto son simulados.</>}>
+    <Bloque id="estrategia.plan" ancla="plan" titulo="Plan de acción" elementos="#39 a 42"
+      criticos={crit} vacio="Plan en tiempo y presupuesto" contenido="Indicadores #39 y #40 · línea de tiempo por ruta · avance frente a presupuesto por acción"
+      conclusion={<>Las {D.plan.filter((a) => !a.nueva).length} acciones de la BD del BSC y {D.plan.filter((a) => a.nueva).length} de la propuesta del equipo (por aprobar), con el calendario maestro. Las fases se calculan al corte de {mes(corte, true)}; el avance y el gasto son simulados.</>}>
       <Indicadores ids={['39', '40']} />
       <Tarjeta titulo="Línea de tiempo por ruta" descripcion="Barra = duración de la acción; relleno = avance al corte; línea vertical = corte del plan" etiqueta="Simulado" elementos="#41, #42">
         <div className="flex flex-wrap gap-4 text-xs text-tinta-2">
@@ -145,7 +169,7 @@ function Plan() {
                 <div className="mt-3 text-xs font-semibold text-tinta-2">{r}</div>
                 {D.plan.filter((a) => a.ruta === r).map((a) => (
                   <div key={a.codigo} className="grid grid-cols-[280px_1fr] items-center gap-0 py-1 text-[12.5px]">
-                    <span className="truncate pr-3" title={`${a.accion} · ${a.responsable}`}><b>{a.codigo}</b> {a.accion}</span>
+                    <button type="button" onClick={() => abrirDetalle('accion', a.codigo)} className="truncate pr-3 text-left hover:text-acento" title={`${a.accion} · ${a.responsable}${a.nueva ? ' · propuesta del equipo, por aprobar' : ''}`}><b>{a.codigo}</b>{a.nueva && <span className="mx-1 rounded border border-dashed border-acento px-1 text-[10px] text-acento">nueva</span>} {a.accion}</button>
                     <div className="relative h-5 rounded bg-[repeating-linear-gradient(90deg,#f2f4f7_0,#f2f4f7_1px,transparent_1px,transparent_20%)]">
                       {a.inicio && a.fin ? (
                         <div title={`${a.fase}, avance ${num(a.avance, 0)} %, de ${mes(a.inicio)} a ${mes(a.fin)}`} className="absolute top-1 h-3 overflow-hidden rounded-full bg-linea"
@@ -168,7 +192,7 @@ function Plan() {
           {D.plan.filter((a) => a.fase === 'En curso' || a.fase === 'Terminada').map((a) => {
             const r = a.gasto_real ? a.avance / a.gasto_real : null, dv = a.gasto_plan ? (a.gasto_real / a.gasto_plan - 1) * 100 : 0
             return (
-              <tr key={a.codigo}>
+              <tr key={a.codigo} onClick={() => abrirDetalle('accion', a.codigo)} className="cursor-pointer hover:bg-lienzo">
                 <td className="max-w-sm"><b>{a.codigo}</b> {a.accion}</td><td className="text-tinta-2">{a.responsable}</td><td>{a.objetivo_cobit ?? '—'}</td><td>{a.fase}</td>
                 <td className="min-w-28"><div className="flex items-center gap-2"><div className="flex-1"><Barra valor={a.avance} max={100} /></div><span className="cifra text-xs">{num(a.avance, 0)} %</span></div></td>
                 <td className={`cifra ${dv > 10 ? 'font-semibold text-rojo' : ''}`}>{dv >= 0 ? '+' : ''}{num(dv, 1)} %</td>
@@ -179,15 +203,23 @@ function Plan() {
           })}
         </Tabla>
       </Tarjeta>
-    </Seccion>
+    </Bloque>
   )
 }
 
 function Riesgos() {
-  const { D, IND, abrirIndicador } = useTablero()
+  const { D, IND, abrirIndicador, abrirDetalle } = useTablero()
   const R = D.riesgos
+  const fuera = R.filter((r) => r.fuera_apetito).sort((a, b) => b.residual - a.residual)
+  const sinDueno = R.filter((r) => !r.dueno)
+  const crit: Critico[] = [
+    ...fuera.slice(0, 3).map((r) => ({ clave: r.id, forma: 'rojo' as const, texto: `${r.id} ${r.riesgo}`, valor: `${num(r.residual, 1)}/${r.severidad_max}`, nota: `Fuera del apetito · ${r.dueno ?? 'sin dueño'}`, abrir: () => abrirDetalle('riesgo', r.id) })),
+    ...(sinDueno.length ? [{ forma: 'amarillo' as const, texto: 'Riesgos sin dueño', valor: sinDueno.length, nota: sinDueno.map((r) => r.id).join(', ') }] : []),
+  ]
   return (
-    <Seccion id="riesgos" titulo="Riesgos de TI" elementos="#43 a 46" descripcion="Los 11 riesgos de la BD del BSC. Residual = inherente × (1 − eficacia), con la eficacia según el nivel COBIT del proceso que lo mitiga.">
+    <Bloque id="estrategia.riesgos" ancla="riesgos" titulo="Riesgos de TI" elementos="#43 a 46"
+      conclusion={`${fuera.length} de ${R.length} riesgos fuera del apetito. Residual = inherente × (1 − eficacia), con la eficacia según el nivel COBIT del proceso que lo mitiga.`}
+      criticos={crit} vacio="Todos los riesgos dentro del apetito" contenido="Matriz de riesgo inherente · registro con antes y después de controles, señal y dueño">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
         <Tarjeta titulo="Matriz de riesgo inherente" descripcion="Probabilidad × impacto, de 1 a 3" etiqueta="Real" elementos="#46"
           pie={<><b className="cifra">{R.filter((r) => r.fuera_apetito).length}</b> de {R.length} quedan fuera del apetito después de controles.</>}>
@@ -200,7 +232,7 @@ function Riesgos() {
                   return (
                     <div key={pr} className="flex min-h-16 flex-wrap content-center items-center justify-center gap-1 rounded-lg p-1"
                       style={{ background: s >= 6 ? '#f7dcd8' : s >= 3 ? '#f6ead0' : '#dcefe4' }} title={`Probabilidad ${pr}, impacto ${im}: severidad ${s}`}>
-                      {l.map((r) => <span key={r.id} title={r.riesgo} className="rounded bg-papel px-1.5 py-0.5 font-semibold">{r.id}</span>)}
+                      {l.map((r) => <button type="button" key={r.id} title={r.riesgo} onClick={() => abrirDetalle('riesgo', r.id)} className="rounded bg-papel px-1.5 py-0.5 font-semibold hover:ring-1 hover:ring-acento">{r.id}</button>)}
                     </div>
                   )
                 })}
@@ -214,7 +246,7 @@ function Riesgos() {
           pie="Riesgos, probabilidad, impacto, mitigación y acciones: BD del BSC. Categoría, proceso COBIT, dueño y señal: propuesta del equipo, por confirmar.">
           <Tabla columnas={['Riesgo', 'Proceso COBIT', 'Antes → después', 'Apetito', 'Señal', 'Dueño']} minimo={900}>
             {R.map((r) => (
-              <tr key={r.id}>
+              <tr key={r.id} onClick={() => abrirDetalle('riesgo', r.id)} className="cursor-pointer hover:bg-lienzo">
                 <td className="max-w-sm"><b>{r.id}</b> {r.riesgo}<span className="block text-xs text-tinta-2">{r.categoria}{r.acciones ? `, acciones ${r.acciones}` : ', sin acción asociada'}</span></td>
                 <td>{r.proceso}<span className="block text-xs text-tinta-2">{r.nivel_proceso != null ? `nivel ${r.nivel_proceso}` : 'sin nivel evaluado'}</span></td>
                 <td className="min-w-40">
@@ -228,7 +260,7 @@ function Riesgos() {
                   </div>
                 </td>
                 <td>{r.apetito}<span className={`block text-xs font-semibold ${r.fuera_apetito ? 'text-rojo' : 'text-verde'}`}>{r.fuera_apetito ? '■ Fuera' : '● Dentro'}</span></td>
-                <td>{r.senal && <button type="button" onClick={() => abrirIndicador(r.senal!)} className="flex items-center gap-1.5 text-left hover:underline">
+                <td>{r.senal && <button type="button" onClick={(e) => { e.stopPropagation(); abrirIndicador(r.senal!) }} className="flex items-center gap-1.5 text-left hover:underline">
                   <span aria-hidden="true" style={{ color: COLOR_SEMAFORO[r.senal_semaforo ?? 'gris'] }}>●</span>{IND[r.senal]?.nombre ?? r.senal}</button>}</td>
                 <td>{r.dueno ?? <b className="text-rojo">Sin dueño</b>}</td>
               </tr>
@@ -236,19 +268,22 @@ function Riesgos() {
           </Tabla>
         </Tarjeta>
       </div>
-    </Seccion>
+    </Bloque>
   )
 }
 
 function Supuestos() {
   const { D } = useTablero()
   return (
-    <Seccion id="supuestos" titulo="Supuestos del modelo" descripcion="Registro S1 a S12 del proceso de generación de datos. Los parámetros se aprueban antes de ver el tablero.">
+    <Bloque id="estrategia.supuestos" ancla="supuestos" titulo="Supuestos del modelo"
+      conclusion="Registro S1 a S12 del proceso de generación de datos. Los parámetros se aprueban antes de ver el tablero."
+      criticos={D.supuestos.some((x) => x.estado !== 'Aprobado') ? [{ forma: 'decision', texto: 'Supuestos por aprobar', valor: `${D.supuestos.filter((x) => x.estado !== 'Aprobado').length} de ${D.supuestos.length}` }] : []}
+      vacio="Todos los supuestos aprobados" contenido={`Los ${D.supuestos.length} supuestos con su valor y estado`}>
       <Tarjeta>
         <Tabla columnas={['', 'Supuesto', 'Valor', 'Estado']} minimo={700} compacta>
           {D.supuestos.map((s) => <tr key={s.id}><td className="font-semibold">{s.id}</td><td>{s.supuesto}</td><td className="text-tinta-2">{s.valor}</td><td className="whitespace-nowrap text-xs">{s.estado}</td></tr>)}
         </Tabla>
       </Tarjeta>
-    </Seccion>
+    </Bloque>
   )
 }

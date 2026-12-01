@@ -14,6 +14,7 @@ import sys
 import psycopg
 from sqlalchemy import select
 
+from app import pronostico
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import Aprobador, Rol, Usuario
@@ -53,6 +54,8 @@ def cargar_datos(si_cambio: bool = False) -> None:
         print(f"Listo: {n} mediciones · corte operativo {corte}")
     with SessionLocal() as db:
         sincronizar_responsables(db)
+        p = pronostico.calcular_cortes_vigentes(db)
+        print(f"Pronósticos: {p}")
         db.commit()
 
 

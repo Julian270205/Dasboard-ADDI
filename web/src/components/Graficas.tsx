@@ -1,6 +1,8 @@
 import ReactECharts from 'echarts-for-react'
 import { mes, num } from '../lib/formato'
+import { useTablero } from '../lib/tablero'
 import type { Indicador } from '../lib/tipos'
+import { mesesEntre } from './SelectorMes'
 
 const EJE = { color: '#4a5a6e', fontSize: 11, fontFamily: 'IBM Plex Sans' }
 const REJILLA = { lineStyle: { color: '#eef1f5' } }
@@ -10,23 +12,63 @@ const TOOLTIP = { backgroundColor: '#102033', borderWidth: 0, textStyle: { color
 export const SERIES = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4']
 export const LINEA_PRINCIPAL = '#2a78d6'
 
-/** Mini serie de 24 meses con la meta a la fecha punteada. */
+/**
+ * Meta de un indicador en un mes, con la misma regla de addi.fn_meta: escalón de la trayectoria (#19, #38) o, si no,
+ * interpolación mensual entre la meta del año anterior y la del año (hasta 2026 rige la línea base o la de 2027).
+ */
+export function metaEn(i: Indicador, per: string): number | null {
+  if (i.sentido === 'Rango') return null
+  if (i.trayectoria?.length) {
+    const t = [...i.trayectoria].reverse().find((x) => x[0] <= per)
+    if (t) return t[1]
+  }
+  const M = i.metas ?? {}
+  const y = Math.min(2030, Number(per.slice(0, 4))), m = Number(per.slice(5, 7))
+  const cur = M[String(y)], prev = M[String(y - 1)], m27 = M['2027']
+  if (y <= 2026) return cur ?? m27 ?? null
+  if (cur == null) return null
+  const p = prev ?? cur
+  return Math.round(100 * (p + ((cur - p) * m) / 12)) / 100
+}
+
+/**
+ * Historia hasta el corte y, desde el mes siguiente hasta dic 2030, el pronóstico (si lo hay) y la meta.
+ * Con hasta (p. ej. '2029-12') la gráfica termina en ese mes: historia hasta ahí y sin proyección después.
+ */
+export function useProyeccion(i: Indicador, mesesHistoria: number, hasta?: string) {
+  const { D } = useTablero()
+  const fin = hasta ?? D.cortes.hasta
+  const hist = (i.serie ?? []).filter((p) => p[0].slice(0, 7) <= fin).slice(-mesesHistoria)
+  const corte = hist.length ? hist[hist.length - 1][0].slice(0, 7) : D.cortes.vigente
+  const [a, m] = corte.split('-').map(Number)
+  const sig = `${m === 12 ? a + 1 : a}-${String((m % 12) + 1).padStart(2, '0')}`
+  const futuros = sig <= fin ? mesesEntre(sig, fin) : []
+  const pron = new Map((i.pronostico?.metodo !== 'plan' ? i.pronostico?.puntos ?? [] : []).map((p) => [p[0].slice(0, 7), p]))
+  const periodos = [...hist.map((p) => p[0].slice(0, 7)), ...futuros]
+  return { hist, futuros, pron, periodos, meta: periodos.map((p) => metaEn(i, p)) }
+}
+
+/** Mini serie: 24 meses reales, la proyección hasta dic 2030 (punteada) y la meta (gris punteada). */
 export function Mini({ i, alto = 40 }: { i: Indicador; alto?: number }) {
-  const s = (i.serie ?? []).slice(-24)
-  if (s.length < 2) return <div style={{ height: alto }} />
-  const w = 220, vs = s.map((x) => +x[1]), m = i.estado?.meta
-  const conMeta = m != null && i.sentido !== 'Rango'
-  const todos = conMeta ? [...vs, +m] : vs
+  const { hist, futuros, pron, meta } = useProyeccion(i, 24)
+  if (hist.length < 2) return <div style={{ height: alto }} />
+  const w = 220, vs = hist.map((x) => +x[1])
+  const fut = futuros.map((p) => pron.get(p)?.[2] ?? null)
+  const n = hist.length + futuros.length
+  const todos = [...vs, ...fut.filter((v): v is number => v != null), ...meta.filter((v): v is number => v != null)]
   let lo = Math.min(...todos), hi = Math.max(...todos)
   if (hi === lo) { hi += 1; lo -= 1 }
-  const X = (k: number) => 2 + (k * (w - 6)) / (s.length - 1)
+  const X = (k: number) => 2 + (k * (w - 6)) / Math.max(1, n - 1)
   const Y = (v: number) => alto - 4 - ((v - lo) * (alto - 8)) / (hi - lo)
-  const puntos = vs.map((v, k) => `${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')
+  const linea = (pts: [number, number | null][]) => pts.filter((p): p is [number, number] => p[1] != null).map(([k, v]) => `${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')
+  const kc = hist.length - 1
   return (
     <svg viewBox={`0 0 ${w} ${alto}`} width="100%" height={alto} preserveAspectRatio="none" aria-hidden="true">
-      {conMeta && <line x1="2" x2={w - 2} y1={Y(+m)} y2={Y(+m)} stroke="#7a8798" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />}
-      <polyline points={puntos} fill="none" stroke={LINEA_PRINCIPAL} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      <circle cx={X(s.length - 1)} cy={Y(vs[vs.length - 1])} r="3" fill={LINEA_PRINCIPAL} />
+      <polyline points={linea(meta.map((v, k) => [k, v]))} fill="none" stroke="#7a8798" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+      <line x1={X(kc)} x2={X(kc)} y1="0" y2={alto} stroke="#dde3ea" vectorEffect="non-scaling-stroke" />
+      <polyline points={linea(vs.map((v, k) => [k, v]))} fill="none" stroke={LINEA_PRINCIPAL} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      {fut.some((v) => v != null) && <polyline points={linea([[kc, vs[kc]], ...fut.map((v, k) => [kc + 1 + k, v] as [number, number | null])])} fill="none" stroke={LINEA_PRINCIPAL} strokeWidth="1.5" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
+      <circle cx={X(kc)} cy={Y(vs[kc])} r="3" fill={LINEA_PRINCIPAL} />
     </svg>
   )
 }
@@ -101,5 +143,117 @@ export function Cuadrante({ celdas, alSeleccionar }: { celdas: { desempeno: numb
         )
       })}
     </svg>
+  )
+}
+
+export interface Referencia { valor: number; texto: string; color?: string; tipo?: 'dashed' | 'dotted' | 'solid' }
+
+/**
+ * Abanico: valor más probable (P50) con la banda de 8 de cada 10 futuros (P10 a P90). Sirve para el simulador de
+ * brechas y para el pronóstico de un indicador (historia sólida + pronóstico discontinuo). Un solo eje.
+ */
+export function Abanico({ periodos, historia, p10, p50, p90, desde = 0, referencias = [], escalones, cursor, unidad = '', alto = 300, titulo, min, max }: {
+  periodos: string[]; historia?: (number | null)[]; p10: (number | null)[]; p50: (number | null)[]; p90: (number | null)[]; desde?: number
+  referencias?: Referencia[]; escalones?: { nombre: string; puntos: (number | null)[] }; cursor?: string; unidad?: string; alto?: number
+  titulo: string; min?: number; max?: number
+}) {
+  const ancho = p90.map((v, k) => (v == null || p10[k] == null ? null : (v as number) - (p10[k] as number)))
+  const fmt = (v: number) => `${num(v)}${unidad ? ' ' + unidad : ''}`
+  const serieHist = historia ? [{
+    type: 'line', name: 'Real', data: historia, showSymbol: false, lineStyle: { width: 2, color: '#102033' }, itemStyle: { color: '#102033' }, z: 4,
+  }] : []
+  const opcion = {
+    aria: { enabled: true, label: { description: titulo } },
+    grid: { left: 8, right: 16, top: 30, bottom: 4, containLabel: true },
+    tooltip: {
+      trigger: 'axis', ...TOOLTIP,
+      formatter: (ps: { seriesName: string; value: number | null; axisValue: string; dataIndex: number }[]) => {
+        const k = ps[0]?.dataIndex ?? 0
+        const filas = [`<b>${mes(periodos[k], true)}</b>`]
+        if (historia && historia[k] != null) filas.push(`Real: ${fmt(historia[k] as number)}`)
+        if (p50[k] != null && k >= desde) filas.push(`Más probable: ${fmt(p50[k] as number)}`, `8 de 10 futuros: ${fmt(p10[k] as number)} a ${fmt(p90[k] as number)}`)
+        if (escalones && escalones.puntos[k] != null) filas.push(`${escalones.nombre}: ${fmt(escalones.puntos[k] as number)}`)
+        return filas.join('<br/>')
+      },
+    },
+    legend: { top: 0, left: 0, icon: 'roundRect', itemWidth: 12, itemHeight: 4, textStyle: EJE,
+              data: [...(historia ? ['Real'] : []), ...(p50.length ? ['Más probable'] : []), ...(escalones ? [escalones.nombre] : [])] },
+    xAxis: { type: 'category', data: periodos, boundaryGap: false, axisLabel: { ...EJE, formatter: (v: string) => mes(v), hideOverlap: true },
+             axisLine: { lineStyle: { color: '#dde3ea' } }, axisTick: { show: false } },
+    yAxis: { type: 'value', scale: min == null, min, max, axisLabel: { ...EJE, formatter: (v: number) => num(v, 2) }, splitLine: REJILLA },
+    series: [
+      { type: 'line', name: 'banda-base', data: p10, stack: 'banda', symbol: 'none', lineStyle: { opacity: 0 }, silent: true, tooltip: { show: false } },
+      { type: 'line', name: 'banda', data: ancho, stack: 'banda', symbol: 'none', lineStyle: { opacity: 0 }, silent: true,
+        areaStyle: { color: 'rgba(46,91,218,0.16)' } },
+      ...serieHist,
+      { type: 'line', name: 'Más probable', data: p50, showSymbol: false, lineStyle: { width: 2.5, color: '#2e5bda', type: historia ? 'dashed' : 'solid' },
+        itemStyle: { color: '#2e5bda' }, z: 5,
+        markLine: { symbol: 'none', silent: true, data: [
+          ...referencias.map((r) => ({ yAxis: r.valor, lineStyle: { color: r.color ?? '#c23b2e', type: r.tipo ?? 'dashed', width: 1.5 },
+            label: { formatter: r.texto, position: 'insideEndTop', color: r.color ?? '#c23b2e', fontSize: 11 } })),
+          ...(cursor ? [{ xAxis: cursor, lineStyle: { color: '#102033', type: 'solid', width: 1 }, label: { formatter: mes(cursor), color: '#102033', fontSize: 11 } }] : []),
+        ] } },
+      ...(escalones ? [{ type: 'line', name: escalones.nombre, data: escalones.puntos, step: 'end', showSymbol: false,
+        lineStyle: { width: 1.5, color: '#1e7d4f', type: 'dotted' }, itemStyle: { color: '#1e7d4f' } }] : []),
+    ],
+  }
+  return <ReactECharts option={opcion} style={{ height: alto }} notMerge opts={{ renderer: 'svg' }} />
+}
+
+/**
+ * Historia de un indicador hasta el corte y su proyección hasta dic 2030: pronóstico con banda (si el indicador tiene
+ * patrón) y la meta mes a mes. Los que se mueven con el plan muestran la meta que deben alcanzar.
+ */
+export function SerieConPronostico({ i, meses = 18, alto = 260, referencias = [], hasta }: { i: Indicador; meses?: number; alto?: number; referencias?: Referencia[]; hasta?: string }) {
+  const { hist, futuros, pron, periodos, meta } = useProyeccion(i, meses, hasta)
+  const nH = hist.length
+  const relleno = <T,>(n: number) => Array<T | null>(n).fill(null)
+  const ultimo = nH ? +hist[nH - 1][1] : null
+  const hayPron = futuros.some((p) => pron.has(p))
+  const conAncla = (k: 1 | 2 | 3) => [...relleno<number>(Math.max(0, nH - 1)), ultimo, ...futuros.map((p) => pron.get(p)?.[k] ?? null)]
+  const refs: Referencia[] = [...referencias]
+  if (i.sentido === 'Rango' && i.rango_min != null && i.rango_max != null)
+    refs.push({ valor: +i.rango_min, texto: `Mínimo sano ${num(i.rango_min)}`, color: '#1e7d4f', tipo: 'dotted' }, { valor: +i.rango_max, texto: `Máximo sano ${num(i.rango_max)}`, color: '#1e7d4f', tipo: 'dotted' })
+  if (i.umbral_rojo != null) refs.push({ valor: +i.umbral_rojo, texto: `Alerta ${num(i.umbral_rojo)}`, color: '#c23b2e' })
+  return (
+    <Abanico titulo={`${i.nombre}: historia y proyección a ${mes(periodos[periodos.length - 1] ?? '', true)}`} periodos={periodos} historia={[...hist.map((p) => +p[1]), ...relleno<number>(futuros.length)]}
+      p10={hayPron ? conAncla(1) : []} p50={hayPron ? conAncla(2) : []} p90={hayPron ? conAncla(3) : []} desde={nH - 1}
+      escalones={meta.some((v) => v != null) ? { nombre: 'Meta', puntos: meta } : undefined}
+      referencias={refs} cursor={nH ? periodos[nH - 1] : undefined} unidad={i.unidad === '%' ? '%' : ''} alto={alto} />
+  )
+}
+
+/** Barras horizontales base / al corte / objetivo para áreas o pilares (escala fija). */
+export function Brechas({ filas, max, unidad = '', alSeleccionar }: {
+  filas: { nombre: string; base: number; actual: number; objetivo?: number | null; nota?: string }[]; max: number; unidad?: string
+  /** Si se da, cada fila es un botón que abre el panel de la brecha. */
+  alSeleccionar?: (nombre: string) => void
+}) {
+  const pct = (v: number) => `${Math.max(0, Math.min(100, (100 * v) / max))}%`
+  return (
+    <div className="flex flex-col gap-1">
+      {filas.map((f) => (
+        <button key={f.nombre} type="button" disabled={!alSeleccionar} onClick={() => alSeleccionar?.(f.nombre)}
+          className="flex flex-col gap-1 rounded-md px-1.5 py-1 text-left enabled:hover:bg-lienzo disabled:cursor-default">
+          <div className="flex items-baseline justify-between gap-2 text-[13px]">
+            <span className="min-w-0 truncate">{f.nombre}{f.nota && <span className="ml-1 text-xs text-tinta-3">{f.nota}</span>}</span>
+            <span className="tnum shrink-0 text-xs text-tinta-2">
+              <b className="text-tinta">{num(f.actual, 2)}{unidad}</b>{f.actual !== f.base && <> (base {num(f.base, 2)})</>}{f.objetivo != null && <> · objetivo {num(f.objetivo, 2)}{unidad}</>}
+            </span>
+          </div>
+          <div role="img" aria-label={`${f.nombre}: ${num(f.actual, 2)}${unidad} de ${num(f.objetivo ?? max, 2)}`} className="relative h-2.5 rounded-full bg-linea-2">
+            <div className="absolute h-2.5 rounded-full bg-[#a9bfe6]" style={{ width: pct(f.actual) }} />
+            <div className="absolute h-2.5 rounded-full bg-acento" style={{ width: pct(f.base) }} />
+            {f.objetivo != null && <div className="absolute -top-1 h-4.5 w-0.5 rounded bg-tinta" style={{ left: pct(f.objetivo) }} />}
+          </div>
+        </button>
+      ))}
+      <p className="m-0 mt-2 flex flex-wrap gap-x-4 text-xs text-tinta-2">
+        <span><span className="mr-1 inline-block h-2 w-3 rounded-sm bg-acento align-middle" />Línea base</span>
+        <span><span className="mr-1 inline-block h-2 w-3 rounded-sm bg-[#a9bfe6] align-middle" />Con las acciones terminadas al corte</span>
+        <span><span className="mr-1 inline-block h-3 w-0.5 rounded bg-tinta align-middle" /> Objetivo</span>
+        {alSeleccionar && <span className="no-imprimir">Haz clic en una fila para ver la brecha</span>}
+      </p>
+    </div>
   )
 }

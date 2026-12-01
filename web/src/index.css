@@ -57,3 +57,13 @@ body {
 
 /* Sin nivel evaluado: rayado, para que no dependa del color */
 .sin-nivel { background: repeating-linear-gradient(45deg, #f4f6f9 0 5px, #ffffff 5px 10px); }
+
+/* Impresión y exportación: sin barras fijas ni paneles, fondo blanco, sin cortar tarjetas a la mitad */
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  body { background: #fff; font-size: 12px; }
+  .no-imprimir { display: none !important; }
+  .no-cortar { break-inside: avoid; }
+  .salto-pagina { break-before: page; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

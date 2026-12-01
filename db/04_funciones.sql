@@ -11,8 +11,25 @@ ON CONFLICT (clave) DO NOTHING;
 CREATE OR REPLACE FUNCTION fn_cfg(p_clave TEXT) RETURNS TEXT LANGUAGE sql STABLE AS
 $$ SELECT valor FROM addi.config_global WHERE clave = p_clave $$;
 
-CREATE OR REPLACE FUNCTION fn_corte(p_reloj TEXT) RETURNS DATE LANGUAGE sql STABLE AS
-$$ SELECT addi.fn_cfg('corte_' || p_reloj)::date $$;
+-- Vista del tablero (una sola fecha para toda la pantalla). La API la fija por petición con
+-- SET LOCAL addi.vista = 'hoy' | 'escenario' | 'AAAA-MM'; sin fijarla rige config_global.vista_defecto.
+--   hoy       -> todo al corte operativo (nov 2026 al arrancar la demo)
+--   escenario -> todo al corte del plan (jun 2028): la vista estratégica de mitad del plan
+--   AAAA-MM   -> todo a ese mes, entre el corte operativo y el fin del horizonte (dic 2030); lo elige el lector
+--   relojes   -> comportamiento de la v1: cada indicador en su propio reloj (solo para comparar)
+CREATE OR REPLACE FUNCTION fn_vista() RETURNS TEXT LANGUAGE sql STABLE AS
+$$ SELECT COALESCE(NULLIF(current_setting('addi.vista', true), ''), addi.fn_cfg('vista_defecto'), 'escenario') $$;
+
+CREATE OR REPLACE FUNCTION fn_corte(p_reloj TEXT) RETURNS DATE LANGUAGE sql STABLE AS $$
+SELECT (CASE WHEN addi.fn_vista() = 'hoy' THEN addi.fn_cfg('corte_operativo')
+             WHEN addi.fn_vista() = 'escenario' THEN addi.fn_cfg('corte_plan')
+             WHEN addi.fn_vista() ~ '^\d{4}-(0[1-9]|1[0-2])$' THEN addi.fn_vista() || '-01'
+             ELSE addi.fn_cfg('corte_' || p_reloj) END)::date $$;
+
+-- Evaluación trimestral vigente en una fecha: último cierre de trimestre (mar, jun, sep, dic) hasta esa fecha.
+CREATE OR REPLACE FUNCTION fn_trimestre(p DATE) RETURNS DATE LANGUAGE sql IMMUTABLE AS $$
+SELECT CASE WHEN EXTRACT(MONTH FROM p)::int % 3 = 0 THEN date_trunc('month', p)::date
+            ELSE (date_trunc('quarter', p) - INTERVAL '1 month')::date END $$;
 
 CREATE OR REPLACE FUNCTION fn_num(v NUMERIC) RETURNS TEXT LANGUAGE sql IMMUTABLE AS
 $$ SELECT replace(trim(trailing '.' FROM trim(trailing '0' FROM to_char(round(v, 2), 'FM999999990.00'))), '.', ',') $$;
@@ -41,13 +58,19 @@ END $$;
 
 -- Meta al corte: interpola entre la meta del año anterior y la del año en curso (meta "a la fecha").
 -- Hasta 2026 aplica la línea base si existe; si no, la meta de 2027.
-CREATE OR REPLACE FUNCTION fn_meta(p_ind VARCHAR, p_per DATE) RETURNS NUMERIC LANGUAGE sql STABLE AS $$
+CREATE OR REPLACE FUNCTION fn_meta_anual(p_ind VARCHAR, p_per DATE) RETURNS NUMERIC LANGUAGE sql STABLE AS $$
 WITH a AS (SELECT LEAST(2030, EXTRACT(YEAR FROM p_per)::int) AS y, EXTRACT(MONTH FROM p_per)::numeric AS mes),
      m AS (SELECT (SELECT meta FROM addi.metas WHERE indicador_id = p_ind AND anio = a.y) AS cur,
                   (SELECT meta FROM addi.metas WHERE indicador_id = p_ind AND anio = a.y - 1) AS prev,
                   (SELECT meta FROM addi.metas WHERE indicador_id = p_ind AND anio = 2027) AS m27, a.y, a.mes FROM a)
 SELECT CASE WHEN y <= 2026 THEN COALESCE(cur, m27)
             ELSE round(COALESCE(prev, cur) + (cur - COALESCE(prev, cur)) * mes / 12, 2) END FROM m $$;
+
+-- Si el indicador tiene meta escalonada (metas_trayectoria: #19 y #38), rige el último escalón hasta la fecha.
+CREATE OR REPLACE FUNCTION fn_meta(p_ind VARCHAR, p_per DATE) RETURNS NUMERIC LANGUAGE sql STABLE AS $$
+SELECT COALESCE((SELECT t.meta FROM addi.metas_trayectoria t WHERE t.indicador_id = p_ind AND t.desde <= p_per ORDER BY t.desde DESC LIMIT 1),
+                addi.fn_meta_anual(p_ind, p_per)) $$;
+
 
 -- Estado de cada indicador principal en su reloj (p_atras = cortes hacia atrás).
 -- La meta es la meta a la fecha del corte (fn_meta).
@@ -65,8 +88,11 @@ WITH base AS (
     FROM base b LEFT JOIN addi.mediciones m ON m.indicador_id = b.indicador_id AND m.periodo = b.per
          AND m.version_parametros = addi.fn_cfg('version_parametros')
 )
-SELECT indicador_id, per, valor, etq, meta, addi.fn_cumplimiento(valor, meta, sentido),
-       addi.fn_semaforo(valor, meta, sentido, umbral_rojo, rango_min, rango_max),
+SELECT indicador_id, per, valor, etq, meta,
+       CASE WHEN per < inicio_compromiso THEN NULL ELSE addi.fn_cumplimiento(valor, meta, sentido) END,
+       -- 'base' (Línea base, gris): la meta todavía no rige. Evita el «verde con meta 0» y el «verde por valer la línea base».
+       CASE WHEN per < inicio_compromiso THEN 'base'
+            ELSE addi.fn_semaforo(valor, meta, sentido, umbral_rojo, rango_min, rango_max) END,
        CASE WHEN valor IS NULL OR v2 IS NULL THEN 'estable'
             WHEN valor - v2 > GREATEST(abs(v2) * 0.01, 0.005) THEN 'sube'
             WHEN v2 - valor > GREATEST(abs(v2) * 0.01, 0.005) THEN 'baja' ELSE 'estable' END
@@ -79,31 +105,43 @@ FROM procesos_madurez
 WHERE corrida IN (0, fn_cfg('corrida')::int)
 ORDER BY objetivo, version DESC;
 
--- Elementos 9 y 10: una alerta (y una decisión) por indicador en rojo. Fecha límite = corte + 15 días.
+-- Elementos 9 y 10: una alerta (y una decisión) por indicador en rojo en la vista vigente. Fecha límite = corte + 1 mes y 14 días.
+CREATE OR REPLACE FUNCTION fn_alertas_vivas()
+RETURNS TABLE (corte DATE, indicador_id VARCHAR, que_pasa TEXT, impacto TEXT, que_decidir TEXT, responsable VARCHAR, fecha_limite DATE, etiqueta VARCHAR)
+LANGUAGE sql STABLE AS $$
+SELECT e.periodo, i.indicador_id,
+       i.nombre || ': ' || addi.fn_num(e.valor) || ' ' || i.unidad ||
+           CASE WHEN i.sentido = 'Rango' THEN ' (rango sano ' || addi.fn_num(i.rango_min) || ' a ' || addi.fn_num(i.rango_max) || ')'
+                ELSE ' frente a la meta de ' || addi.fn_num(e.meta) ||
+                     CASE WHEN i.umbral_rojo IS NOT NULL THEN ' (umbral de alerta ' || addi.fn_num(i.umbral_rojo) || ')' ELSE '' END END,
+       COALESCE(i.impacto, 'Afecta el objetivo ligado'), COALESCE(i.decision, 'Definir acción correctiva'), i.responsable,
+       (e.periodo + INTERVAL '1 month' + INTERVAL '14 days')::date, e.etiqueta
+FROM addi.fn_estado(0) e JOIN addi.indicadores i USING (indicador_id)
+WHERE e.semaforo = 'rojo' $$;
+
+-- Guarda las alertas de las dos vistas (para el correo de n8n y el histórico). El tablero lee fn_alertas_vivas().
 CREATE OR REPLACE FUNCTION fn_recalcular_alertas() RETURNS INT LANGUAGE plpgsql AS $$
-DECLARE n INT;
+DECLARE n INT := 0; k INT; v TEXT; previa TEXT := current_setting('addi.vista', true);
 BEGIN
-    INSERT INTO addi.alertas (corte, indicador_id, que_pasa, impacto, que_decidir, responsable, fecha_limite, etiqueta)
-    SELECT e.periodo, i.indicador_id,
-           i.nombre || ': ' || addi.fn_num(e.valor) || ' ' || i.unidad ||
-               CASE WHEN i.sentido = 'Rango' THEN ' (rango sano ' || addi.fn_num(i.rango_min) || ' a ' || addi.fn_num(i.rango_max) || ')'
-                    ELSE ' frente a la meta de ' || addi.fn_num(e.meta) ||
-                         CASE WHEN i.umbral_rojo IS NOT NULL THEN ' (umbral de alerta ' || addi.fn_num(i.umbral_rojo) || ')' ELSE '' END END,
-           COALESCE(i.impacto, 'Afecta el objetivo ligado'), COALESCE(i.decision, 'Definir acción correctiva'), i.responsable,
-           (e.periodo + INTERVAL '1 month' + INTERVAL '14 days')::date, e.etiqueta
-    FROM addi.fn_estado(0) e JOIN addi.indicadores i USING (indicador_id)
-    WHERE e.semaforo = 'rojo'
-    ON CONFLICT (corte, indicador_id) DO NOTHING;
-    GET DIAGNOSTICS n = ROW_COUNT;
+    FOREACH v IN ARRAY ARRAY['hoy', 'escenario'] LOOP
+        PERFORM set_config('addi.vista', v, true);
+        INSERT INTO addi.alertas (corte, indicador_id, que_pasa, impacto, que_decidir, responsable, fecha_limite, etiqueta)
+        SELECT * FROM addi.fn_alertas_vivas()
+        ON CONFLICT (corte, indicador_id) DO NOTHING;
+        GET DIAGNOSTICS k = ROW_COUNT; n := n + k;
+    END LOOP;
+    PERFORM set_config('addi.vista', COALESCE(previa, ''), true);
     RETURN n;
 END $$;
 
 -- Reglas de propuesta del flujo COBIT. El flujo propone; una persona aprueba.
 CREATE OR REPLACE FUNCTION fn_proponer_cambios() RETURNS INT LANGUAGE plpgsql AS $$
 DECLARE
-    v_corte DATE := addi.fn_corte('plan');
-    r RECORD; n INT := 0; k INT;
+    v_corte DATE := addi.fn_cfg('corte_plan')::date;
+    r RECORD; n INT := 0; k INT; previa TEXT := current_setting('addi.vista', true);
 BEGIN
+    -- El flujo COBIT razona sobre la vista del escenario: indicadores y plan en la misma fecha (corte del plan).
+    PERFORM set_config('addi.vista', 'escenario', true);
     FOR r IN
         WITH est AS (
             SELECT a.indicador_id, a.semaforo AS s0, b.semaforo AS s1, a.etiqueta
@@ -169,6 +207,7 @@ BEGIN
             ON CONFLICT DO NOTHING;
         END IF;
     END LOOP;
+    PERFORM set_config('addi.vista', COALESCE(previa, ''), true);
     RETURN n;
 END $$;
 
@@ -203,8 +242,8 @@ END $$;
 -- Avance del reloj simulado: un mes por ejecución. Si la validación falla, no se mueve.
 CREATE OR REPLACE FUNCTION fn_avanzar_corte() RETURNS JSON LANGUAGE plpgsql AS $$
 DECLARE
-    v_op DATE := (addi.fn_corte('operativo') + INTERVAL '1 month')::date;
-    v_pl DATE := (addi.fn_corte('plan') + INTERVAL '1 month')::date;
+    v_op DATE := (addi.fn_cfg('corte_operativo')::date + INTERVAL '1 month')::date;
+    v_pl DATE := (addi.fn_cfg('corte_plan')::date + INTERVAL '1 month')::date;
     v_falt INT; v_al INT; v_pr INT; v_msg TEXT;
 BEGIN
     IF addi.fn_cfg('pausado') = 'si' THEN RETURN json_build_object('ok', false, 'mensaje', 'El reloj está pausado.'); END IF;
@@ -215,7 +254,7 @@ BEGIN
             AND m.periodo = CASE i.reloj WHEN 'plan' THEN v_pl ELSE v_op END);
     IF v_falt > 0 THEN
         v_msg := 'Validación fallida: ' || v_falt || ' indicadores sin medición para el mes nuevo. El reloj no se movió.';
-        INSERT INTO addi.ejecuciones (corte_operativo, corte_plan, resultado) VALUES (addi.fn_corte('operativo'), addi.fn_corte('plan'), v_msg);
+        INSERT INTO addi.ejecuciones (corte_operativo, corte_plan, resultado) VALUES (addi.fn_cfg('corte_operativo')::date, addi.fn_cfg('corte_plan')::date, v_msg);
         RETURN json_build_object('ok', false, 'mensaje', v_msg);
     END IF;
     UPDATE addi.config_global SET valor = v_op::text WHERE clave = 'corte_operativo';
@@ -236,7 +275,7 @@ BEGIN
     UPDATE addi.config_global SET valor = (valor::int + 1)::text WHERE clave = 'corrida';
     DELETE FROM addi.propuestas_cambio; DELETE FROM addi.alertas;
     PERFORM addi.fn_recalcular_alertas(); PERFORM addi.fn_proponer_cambios();
-    INSERT INTO addi.ejecuciones (corte_operativo, corte_plan, resultado) VALUES (addi.fn_corte('operativo'), addi.fn_corte('plan'), 'Reinicio al corte inicial');
+    INSERT INTO addi.ejecuciones (corte_operativo, corte_plan, resultado) VALUES (addi.fn_cfg('corte_operativo')::date, addi.fn_cfg('corte_plan')::date, 'Reinicio al corte inicial');
     RETURN json_build_object('ok', true, 'mensaje', 'Demo reiniciada al corte inicial.');
 END $$;
 
@@ -250,8 +289,98 @@ SELECT r.dominio, r.nombre, r.correo, r.suplente,
        string_agg(p.objetivo || ' ' || o.nombre || ': ' || p.regla || COALESCE(' (' || p.nivel_actual || ' → ' || p.nivel_propuesto || ')', '') || ' · ' || p.evidencia || ' [' || p.etiqueta || '] · id ' || p.id,
                   E'\n' ORDER BY p.objetivo)
 FROM addi.propuestas_cambio p JOIN addi.objetivos_cobit o ON o.codigo = p.objetivo JOIN addi.responsables r ON r.dominio = o.dominio
-WHERE p.estado = 'pendiente' OR (p.estado = 'informativa' AND p.corte = addi.fn_corte('plan'))
+WHERE p.estado = 'pendiente' OR (p.estado = 'informativa' AND p.corte = addi.fn_cfg('corte_plan')::date)
 GROUP BY r.dominio, r.nombre, r.correo, r.suplente $$;
+
+-- Nivel de cada criterio de las evaluaciones formales en una fecha: un criterio DMMA sube a su objetivo y una pregunta de IA
+-- sube un escalón (0 -> 25 -> 50 -> 100 %) en la evaluación trimestral en que ya terminó la acción que lo cubre.
+CREATE OR REPLACE FUNCTION fn_eval_al(p_fecha DATE)
+RETURNS TABLE (instrumento VARCHAR, criterio VARCHAR, area VARCHAR, peso_area NUMERIC, peso NUMERIC, nivel_base NUMERIC, nivel NUMERIC, objetivo NUMERIC, acciones TEXT)
+LANGUAGE sql STABLE AS $$
+WITH t AS (SELECT CASE WHEN p_fecha <= (SELECT max(fecha) FROM addi.evaluaciones) THEN NULL ELSE addi.fn_trimestre(p_fecha) END AS q),
+x AS (
+    SELECT e.*, (SELECT string_agg(DISTINCT ci.accion, ', ') FROM addi.criterio_iniciativa ci
+                  WHERE ci.instrumento = e.instrumento AND ci.criterio = e.criterio) AS acciones,
+           (SELECT count(*) FROM addi.criterio_iniciativa ci JOIN addi.iniciativas_plan a ON a.codigo = ci.accion, t
+             WHERE ci.instrumento = e.instrumento AND ci.criterio = e.criterio AND a.fin <= t.q) AS listas
+    FROM addi.evaluaciones e
+)
+SELECT instrumento, criterio, area, peso_area, peso, nivel,
+       CASE WHEN listas = 0 THEN nivel
+            WHEN instrumento = 'DMMA' THEN objetivo
+            ELSE LEAST(5, CASE WHEN nivel = 0 THEN 1.25 ELSE nivel * 2 END) END,
+       objetivo, acciones
+FROM x $$;
+
+-- Resumen de las evaluaciones formales al corte de la vista (pestañas Datos e IA).
+CREATE OR REPLACE FUNCTION fn_evaluaciones_json() RETURNS JSON LANGUAGE sql STABLE AS $$
+WITH e AS (SELECT * FROM addi.fn_eval_al(addi.fn_corte('plan')))
+SELECT json_build_object(
+  'corte', to_char(addi.fn_corte('plan'), 'YYYY-MM'),
+  'dmma', json_build_object(
+      'fecha', (SELECT to_char(max(fecha), 'YYYY-MM-DD') FROM addi.evaluaciones WHERE instrumento = 'DMMA'),
+      'base', (SELECT round(sum(peso_area * peso * nivel_base), 3) FROM e WHERE instrumento = 'DMMA'),
+      'al_corte', (SELECT round(sum(peso_area * peso * nivel), 3) FROM e WHERE instrumento = 'DMMA'),
+      'meta', (SELECT round(sum(peso_area * peso * objetivo), 3) FROM e WHERE instrumento = 'DMMA'),
+      'areas', (SELECT json_agg(json_build_object('area', area, 'peso', peso_area,
+                    'base', round(sum_b, 2), 'al_corte', round(sum_n, 2), 'objetivo', round(sum_o, 2), 'criterios', n) ORDER BY peso_area DESC, area)
+                FROM (SELECT area, peso_area, sum(peso * nivel_base) AS sum_b, sum(peso * nivel) AS sum_n, sum(peso * objetivo) AS sum_o, count(*) AS n
+                      FROM e WHERE instrumento = 'DMMA' GROUP BY area, peso_area) a),
+      'iniciativas', (SELECT json_agg(json_build_object('iniciativa', x.ini, 'accion', x.accion, 'nombre', p.accion, 'fin', to_char(p.fin, 'YYYY-MM'),
+                    'nueva', p.origen LIKE 'Propuesta%', 'criterios', x.criterios, 'ganancia', round(x.ganancia, 3),
+                    'terminada', p.fin <= addi.fn_trimestre(addi.fn_corte('plan'))) ORDER BY p.fin, x.accion, x.ini)
+                FROM (SELECT ci.iniciativa_eval AS ini, ci.accion, string_agg(ci.criterio, ', ' ORDER BY ci.criterio) AS criterios,
+                             sum(ev.peso_area * ev.peso * (ev.objetivo - ev.nivel)) AS ganancia
+                      FROM addi.criterio_iniciativa ci JOIN addi.evaluaciones ev USING (instrumento, criterio)
+                      WHERE ci.instrumento = 'DMMA' GROUP BY ci.iniciativa_eval, ci.accion) x
+                JOIN addi.iniciativas_plan p ON p.codigo = x.accion)),
+  'ia', json_build_object(
+      'fecha', (SELECT to_char(max(fecha), 'YYYY-MM-DD') FROM addi.evaluaciones WHERE instrumento = 'IA'),
+      'preguntas', (SELECT count(*) FROM e WHERE instrumento = 'IA'),
+      'base', (SELECT round(avg(nivel_base), 3) FROM e WHERE instrumento = 'IA'),
+      'al_corte', (SELECT round(avg(nivel), 3) FROM e WHERE instrumento = 'IA'),
+      'pilares', (SELECT json_agg(json_build_object('pilar', area, 'base_pct', b, 'al_corte_pct', n, 'preguntas', k) ORDER BY b DESC, area)
+                  FROM (SELECT area, round(20 * avg(nivel_base), 1) AS b, round(20 * avg(nivel), 1) AS n, count(*) AS k
+                        FROM e WHERE instrumento = 'IA' GROUP BY area) pl),
+      'acciones', (SELECT json_agg(json_build_object('accion', ci.accion, 'preguntas', ci.pregs, 'fin', to_char(p.fin, 'YYYY-MM')) ORDER BY p.fin)
+                   FROM (SELECT accion, string_agg(replace(criterio, 'IA-', ''), ', ' ORDER BY criterio) AS pregs FROM addi.criterio_iniciativa
+                         WHERE instrumento = 'IA' GROUP BY accion) ci JOIN addi.iniciativas_plan p ON p.codigo = ci.accion))
+) $$;
+
+-- Datos del simulador (pestaña Simulador). La simulación Monte Carlo corre en el navegador: aquí solo los insumos.
+-- Mes 0 = corte operativo inicial (nov 2026); cada acción cierra en su mes de fin del plan (calendario maestro).
+CREATE OR REPLACE FUNCTION api_simulador() RETURNS JSON LANGUAGE sql STABLE AS $$
+WITH m0 AS (SELECT addi.fn_cfg('corte_inicial_operativo')::date AS d)
+SELECT json_build_object(
+  'mes0', (SELECT to_char(d, 'YYYY-MM') FROM m0),
+  'fin_horizonte', to_char(addi.fn_cfg('fin_horizonte')::date, 'YYYY-MM'),
+  'variabilidad', addi.fn_cfg('simulador_variabilidad')::numeric,
+  'prob_termina', addi.fn_cfg('simulador_prob_termina')::numeric,
+  'semilla', addi.fn_cfg('simulador_semilla')::bigint,
+  'acciones', (SELECT json_agg(json_build_object('codigo', a.codigo, 'accion', a.accion, 'ruta', a.ruta, 'responsable', a.responsable,
+        'inicio', to_char(a.inicio, 'YYYY-MM'), 'fin', to_char(a.fin, 'YYYY-MM'),
+        'mes_fin', (EXTRACT(YEAR FROM a.fin) - EXTRACT(YEAR FROM m0.d)) * 12 + EXTRACT(MONTH FROM a.fin) - EXTRACT(MONTH FROM m0.d),
+        'nueva', a.origen LIKE 'Propuesta%' OR a.origen LIKE '%fechas: Propuesta%') ORDER BY a.fin NULLS LAST, a.codigo)
+      FROM addi.iniciativas_plan a, m0 WHERE a.fin IS NOT NULL),
+  'dmma', json_build_object(
+      'meta', (SELECT round(sum(peso_area * peso * objetivo), 4) FROM addi.evaluaciones WHERE instrumento = 'DMMA'),
+      'base', (SELECT round(sum(peso_area * peso * nivel), 4) FROM addi.evaluaciones WHERE instrumento = 'DMMA'),
+      'criterios', (SELECT json_agg(json_build_object('id', e.criterio, 'area', e.area, 'ganancia', round(e.peso_area * e.peso * (e.objetivo - e.nivel), 5),
+            'acciones', (SELECT json_agg(ci.accion ORDER BY ci.accion) FROM addi.criterio_iniciativa ci WHERE ci.instrumento = 'DMMA' AND ci.criterio = e.criterio))
+            ORDER BY e.criterio) FROM addi.evaluaciones e WHERE e.instrumento = 'DMMA' AND e.objetivo > e.nivel),
+      'fecha_meta', (SELECT to_char(min(desde), 'YYYY-MM') FROM addi.metas_trayectoria
+                     WHERE indicador_id = '19' AND meta >= (SELECT round(sum(peso_area * peso * objetivo), 2) FROM addi.evaluaciones WHERE instrumento = 'DMMA'))),
+  'cobit', json_build_object(
+      'procesos', (SELECT json_agg(json_build_object('codigo', o.codigo, 'nombre', o.nombre, 'dominio', o.dominio, 'nivel', m.nivel, 'objetivo', mm.nivel_objetivo,
+            'acciones', (SELECT json_agg(DISTINCT v.accion) FROM addi.vinculos_objetivo v WHERE v.objetivo = o.codigo AND v.accion IS NOT NULL))
+            ORDER BY o.codigo)
+          FROM addi.objetivos_cobit o JOIN addi.procesos_madurez m ON m.objetivo = o.codigo AND m.version = 1
+          JOIN addi.metas_madurez mm ON mm.objetivo = o.codigo),
+      'fecha_meta', '2030-12'),
+  'trayectorias', (SELECT json_object_agg(indicador_id, puntos) FROM (
+        SELECT indicador_id, json_agg(json_build_array(to_char(desde, 'YYYY-MM'), meta) ORDER BY desde) AS puntos
+        FROM addi.metas_trayectoria GROUP BY indicador_id) t)
+) $$;
 
 -- API del tablero: un solo JSON con todo lo que se muestra.
 CREATE OR REPLACE FUNCTION api_dashboard() RETURNS JSON LANGUAGE sql STABLE AS $$
@@ -264,6 +393,10 @@ riesgo AS (
 )
 SELECT json_build_object(
   'config', (SELECT json_object_agg(clave, valor) FROM addi.config_global),
+  'vista', addi.fn_vista(),
+  'cortes', json_build_object('hoy', to_char(addi.fn_cfg('corte_operativo')::date, 'YYYY-MM'), 'escenario', to_char(addi.fn_cfg('corte_plan')::date, 'YYYY-MM'),
+                              'vigente', to_char(addi.fn_corte('plan'), 'YYYY-MM'), 'operativo', to_char(addi.fn_corte('operativo'), 'YYYY-MM'),
+                              'hasta', to_char(addi.fn_cfg('fin_horizonte')::date, 'YYYY-MM')),
   'generado', (SELECT max(fecha_generacion) FROM addi.mediciones),
   'consultado', now(),
   'supuestos', (SELECT json_agg(s ORDER BY substr(s.id, 2)::int) FROM addi.supuestos s),
@@ -272,12 +405,17 @@ SELECT json_build_object(
         'id', i.indicador_id, 'elemento', i.elemento, 'seccion', i.seccion, 'pestana', i.pestana, 'objetivo_bsc', i.objetivo_bsc, 'nombre', i.nombre,
         'unidad', i.unidad, 'sentido', i.sentido, 'tipo', i.tipo, 'reloj', i.reloj, 'clase', i.clase, 'ancla', i.ancla, 'formula', i.formula, 'sigma', i.sigma,
         'rango_min', i.rango_min, 'rango_max', i.rango_max, 'umbral_rojo', i.umbral_rojo, 'responsable', i.responsable, 'fuente', i.fuente,
-        'que_mide', i.que_mide, 'principal', i.principal,
+        'que_mide', i.que_mide, 'principal', i.principal, 'inicio_compromiso', to_char(i.inicio_compromiso, 'YYYY-MM'), 'nist', i.nist,
+        'pronostico', (SELECT json_build_object('metodo', pm.metodo, 'mase', pm.mase, 'prob_rojo_3m', pm.prob_rojo_3m, 'motivo', pm.motivo,
+                          'puntos', (SELECT json_agg(json_build_array(to_char(p.periodo, 'YYYY-MM'), round(p.p10, 4), round(p.p50, 4), round(p.p90, 4), p.meta, p.prob_rojo) ORDER BY p.h)
+                                     FROM addi.pronosticos p WHERE p.corte = pm.corte AND p.indicador_id = pm.indicador_id))
+                       FROM addi.pronostico_modelo pm WHERE pm.corte = addi.fn_corte(i.reloj) AND pm.indicador_id = i.indicador_id),
+        'trayectoria', (SELECT json_agg(json_build_array(to_char(t.desde, 'YYYY-MM'), t.meta) ORDER BY t.desde) FROM addi.metas_trayectoria t WHERE t.indicador_id = i.indicador_id),
         'estado', (SELECT row_to_json(e) FROM est e WHERE e.indicador_id = i.indicador_id),
         'metas', (SELECT json_object_agg(me.anio, me.meta) FROM addi.metas me WHERE me.indicador_id = i.indicador_id),
         'serie', (SELECT json_agg(json_build_array(to_char(m.periodo, 'YYYY-MM'), m.valor, m.etiqueta) ORDER BY m.periodo) FROM addi.mediciones m
                   WHERE m.indicador_id = i.indicador_id AND m.version_parametros = addi.fn_cfg('version_parametros') AND m.periodo <= addi.fn_corte(i.reloj)
-                    AND m.periodo > addi.fn_corte(i.reloj) - INTERVAL '36 months'),
+                    AND m.periodo > LEAST(addi.fn_corte(i.reloj) - INTERVAL '36 months', DATE '2025-11-01')),   -- desde dic 2025: la gráfica crece año a año
         'cobit', (SELECT json_agg(DISTINCT v.objetivo) FROM addi.vinculos_objetivo v WHERE v.indicador_id = i.indicador_id),
         'acciones', (SELECT json_agg(a.codigo) FROM addi.iniciativas_plan a WHERE a.indicador_objetivo = i.indicador_id),
         'riesgos', (SELECT json_agg(r.riesgo_id) FROM addi.riesgos r WHERE r.indicador_senal = i.indicador_id)
@@ -309,7 +447,8 @@ SELECT json_build_object(
   'diagnostico_bsc', (SELECT json_agg(d ORDER BY d.elemento, d.item) FROM addi.diagnostico_bsc d),
   'plan', (SELECT json_agg(json_build_object('codigo', a.codigo, 'accion', a.accion, 'ruta', a.ruta, 'objetivo_bsc', a.objetivo_bsc, 'objetivo_cobit', a.objetivo_cobit,
         'responsable', a.responsable, 'inicio', to_char(a.inicio, 'YYYY-MM'), 'fin', to_char(a.fin, 'YYYY-MM'), 'indicador', a.indicador_objetivo, 'peso', a.peso_presupuesto,
-        'origen', a.origen, 'estado_bsc', a.estado_bsc, 'avance', COALESCE(s.avance, 0), 'gasto_plan', COALESCE(s.gasto_plan, 0), 'gasto_real', COALESCE(s.gasto_real, 0),
+        'origen', a.origen, 'estado_bsc', a.estado_bsc, 'nueva', a.origen LIKE 'Propuesta%',
+        'cobit_extra', (SELECT json_agg(v.objetivo ORDER BY v.objetivo) FROM addi.vinculos_objetivo v WHERE v.accion = a.codigo AND v.objetivo <> a.objetivo_cobit), 'avance', COALESCE(s.avance, 0), 'gasto_plan', COALESCE(s.gasto_plan, 0), 'gasto_real', COALESCE(s.gasto_real, 0),
         'fase', CASE WHEN a.inicio IS NULL THEN 'Sin fechas' WHEN addi.fn_corte('plan') < a.inicio THEN 'No iniciada'
                      WHEN addi.fn_corte('plan') >= a.fin THEN 'Terminada' ELSE 'En curso' END)
         ORDER BY a.inicio NULLS LAST, a.codigo)
@@ -322,9 +461,17 @@ SELECT json_build_object(
         'fuera_apetito', round(r.inherente * (1 - r.eficacia), 1) > r.severidad_max, 'origen', r.origen)
         ORDER BY substr(r.riesgo_id, 2)::int) FROM riesgo r),
   'alertas', (SELECT COALESCE(json_agg(json_build_object('indicador', a.indicador_id, 'corte', to_char(a.corte, 'YYYY-MM'), 'que_pasa', a.que_pasa, 'impacto', a.impacto,
-        'que_decidir', a.que_decidir, 'responsable', a.responsable, 'fecha_limite', a.fecha_limite, 'etiqueta', a.etiqueta, 'pestana', i.pestana)
+        'que_decidir', a.que_decidir, 'responsable', a.responsable, 'fecha_limite', a.fecha_limite, 'etiqueta', a.etiqueta, 'pestana', i.pestana, 'tipo', 'alerta')
         ORDER BY a.fecha_limite, a.indicador_id), '[]'::json)
-      FROM addi.alertas a JOIN addi.indicadores i USING (indicador_id) WHERE a.corte = addi.fn_corte(i.reloj)),
+      FROM addi.fn_alertas_vivas() a JOIN addi.indicadores i USING (indicador_id)),
+  -- Alertas anticipadas: el pronóstico da 50 % o más de pasar a rojo en los próximos 3 meses y hoy no está en rojo.
+  'anticipadas', (SELECT COALESCE(json_agg(json_build_object('indicador', i.indicador_id, 'nombre', i.nombre, 'pestana', i.pestana, 'responsable', i.responsable,
+        'prob_rojo_3m', pm.prob_rojo_3m, 'metodo', pm.metodo, 'semaforo', e.semaforo, 'decision', i.decision, 'etiqueta', 'Pronóstico',
+        'que_pasa', i.nombre || ': ' || round(100 * pm.prob_rojo_3m) || ' % de probabilidad de pasar a rojo en 3 meses')
+        ORDER BY pm.prob_rojo_3m DESC, i.indicador_id), '[]'::json)
+      FROM addi.pronostico_modelo pm JOIN addi.indicadores i USING (indicador_id) JOIN est e USING (indicador_id)
+      WHERE pm.corte = addi.fn_corte(i.reloj) AND pm.prob_rojo_3m >= 0.5 AND e.semaforo NOT IN ('rojo', 'base')),
+  'evaluaciones', addi.fn_evaluaciones_json(),
   'modelos_ia', (SELECT json_agg(m) FROM addi.modelos_ia m),
   'calendario', (SELECT json_agg(c ORDER BY c.fecha) FROM addi.calendario_eventos c
                  WHERE c.fecha BETWEEN addi.fn_corte('operativo') - INTERVAL '9 months' AND addi.fn_corte('operativo') + INTERVAL '4 months'),

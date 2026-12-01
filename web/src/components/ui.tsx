@@ -9,12 +9,14 @@ export function EtiquetaDato({ e }: { e: Etiqueta | null | undefined }) {
     Estimado: 'bg-papel text-tinta border border-tinta/70',
     Simulado: 'bg-papel text-tinta-2 border border-dashed border-tinta-3',
     'Por levantar': 'bg-lienzo text-tinta-3 border border-dotted border-tinta-3',
+    'Pronóstico': 'bg-acento-suave text-acento border border-dashed border-acento',
   }
   const ayuda: Record<Etiqueta, string> = {
     Real: 'Hecho público o dato de la BD del BSC',
     Estimado: 'Derivado por el equipo con una regla escrita (sin azar)',
-    Simulado: 'Calculado con el motor de negocio y semilla fija: no es un dato de Addi',
+    Simulado: 'Calculado con el motor de negocio y semilla fija',
     'Por levantar': 'Falta la medición real',
+    'Pronóstico': 'Calculado por la API con la historia hasta el corte (método explicable y semilla fija): no es una medición',
   }
   return <span title={ayuda[e]} className={`inline-flex shrink-0 items-center rounded px-1.5 py-px text-[11px] font-medium ${estilo[e]}`}>{e}</span>
 }
@@ -29,15 +31,17 @@ export const SEMAFORO: Record<TSemaforo, { forma: string; texto: string; color: 
   verde: { forma: '●', texto: 'En meta', color: 'text-verde', fondo: 'bg-verde' },
   amarillo: { forma: '▲', texto: 'En riesgo', color: 'text-ambar', fondo: 'bg-ambar' },
   rojo: { forma: '■', texto: 'Fuera de meta', color: 'text-rojo', fondo: 'bg-rojo' },
-  gris: { forma: '○', texto: 'Sin dato', color: 'text-gris', fondo: 'bg-gris' },
+  base: { forma: '○', texto: 'Línea base', color: 'text-gris', fondo: 'bg-linea' },
+  gris: { forma: '–', texto: 'Sin dato', color: 'text-gris', fondo: 'bg-gris' },
 }
-export const COLOR_SEMAFORO: Record<TSemaforo, string> = { verde: '#1e7d4f', amarillo: '#b7791f', rojo: '#c23b2e', gris: '#8a94a3' }
+export const COLOR_SEMAFORO: Record<TSemaforo, string> = { verde: '#1e7d4f', amarillo: '#b7791f', rojo: '#c23b2e', gris: '#8a94a3', base: '#8a94a3' }
+export const AYUDA_BASE = 'Línea base: el compromiso de la meta empieza después de este corte, así que el valor no se califica todavía'
 
 /** Semáforo con forma y texto: nunca solo color. */
 export function Semaforo({ s, corto = false }: { s: TSemaforo | null | undefined; corto?: boolean }) {
   const x = SEMAFORO[s ?? 'gris']
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold ${x.color}`} title={x.texto}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold ${x.color}`} title={s === 'base' ? AYUDA_BASE : x.texto}>
       <span aria-hidden="true">{x.forma}</span>{corto ? <span className="sr-only">{x.texto}</span> : x.texto}
     </span>
   )

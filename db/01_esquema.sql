@@ -132,7 +132,9 @@ CREATE TABLE indicadores (
     que_mide      TEXT NOT NULL,
     impacto       TEXT,
     decision      TEXT,
-    principal     BOOLEAN NOT NULL DEFAULT TRUE  -- FALSE = serie auxiliar (no cuenta en semáforos)
+    principal     BOOLEAN NOT NULL DEFAULT TRUE, -- FALSE = serie auxiliar (no cuenta en semáforos)
+    inicio_compromiso DATE,                      -- antes de esta fecha el semáforo es 'base' (línea base, gris): la meta aún no rige
+    nist          VARCHAR(10) CHECK (nist IN ('Gobernar','Mapear','Medir','Gestionar'))   -- función del NIST AI RMF 1.0 (pestaña IA)
 );
 
 CREATE TABLE metas (
@@ -141,6 +143,16 @@ CREATE TABLE metas (
     meta         NUMERIC    NOT NULL,
     origen       VARCHAR(90) NOT NULL,          -- "BD del BSC · ..." (S2) o "Catálogo de generación"
     PRIMARY KEY (indicador_id, anio)
+);
+
+-- Meta escalonada de los indicadores que salen de una evaluación formal (#19 DMMA, #38 gobernanza de IA).
+-- fn_meta la prefiere sobre la interpolación anual: rige desde la fecha hasta el siguiente escalón.
+CREATE TABLE metas_trayectoria (
+    indicador_id VARCHAR(8) NOT NULL REFERENCES indicadores,
+    desde        DATE       NOT NULL,
+    meta         NUMERIC    NOT NULL,
+    origen       VARCHAR(90) NOT NULL,
+    PRIMARY KEY (indicador_id, desde)
 );
 
 CREATE TABLE iniciativas_plan (
@@ -156,6 +168,33 @@ CREATE TABLE iniciativas_plan (
     peso_presupuesto NUMERIC NOT NULL,           -- índice: suma 100 (proporcional a la duración, por confirmar)
     origen        VARCHAR(60) NOT NULL,          -- 'BD del BSC · vínculo COBIT por confirmar'
     estado_bsc    VARCHAR(30)                    -- estado declarado en la BD del BSC (Por iniciar, En ejecución)
+);
+
+-- Evaluaciones formales por criterio: Matriz DMMA DAMA-DMBOK2 (44 criterios) y gobernanza de IA (29 preguntas).
+-- Puntaje = Σ peso_area × peso × nivel. Fuente: generador/evaluaciones.json (extraer_evaluaciones.py).
+CREATE TABLE evaluaciones (
+    instrumento  VARCHAR(10) NOT NULL CHECK (instrumento IN ('DMMA','IA')),
+    criterio     VARCHAR(8)  NOT NULL,             -- DG-01 ... / IA-01 ...
+    area         VARCHAR(40) NOT NULL,             -- área DAMA o pilar de gobernanza de IA
+    dimension    VARCHAR(30),
+    pregunta     TEXT        NOT NULL,
+    peso_area    NUMERIC     NOT NULL,
+    peso         NUMERIC     NOT NULL,
+    nivel        NUMERIC     NOT NULL CHECK (nivel BETWEEN 0 AND 5),
+    objetivo     NUMERIC     CHECK (objetivo BETWEEN 0 AND 5),
+    evidencia    TEXT,
+    fecha        DATE        NOT NULL,
+    PRIMARY KEY (instrumento, criterio)
+);
+
+-- Qué acción del plan cierra cada criterio (N:M). La iniciativa de la hoja de ruta DMMA toma la fecha de su acción del BSC.
+CREATE TABLE criterio_iniciativa (
+    instrumento     VARCHAR(10) NOT NULL,
+    criterio        VARCHAR(8)  NOT NULL,
+    iniciativa_eval VARCHAR(10),                   -- iniciativa de la hoja de ruta DMMA (DG-01...) o «Métricas» para los huérfanos
+    accion          VARCHAR(5)  NOT NULL REFERENCES iniciativas_plan,
+    PRIMARY KEY (instrumento, criterio, accion),
+    FOREIGN KEY (instrumento, criterio) REFERENCES evaluaciones
 );
 
 CREATE TABLE riesgos (
@@ -207,7 +246,7 @@ CREATE TABLE mediciones (
     periodo            DATE        NOT NULL,     -- primer día del mes
     valor              NUMERIC     NOT NULL,
     clase              SMALLINT    NOT NULL CHECK (clase IN (1,2,3)),
-    etiqueta           VARCHAR(12) NOT NULL CHECK (etiqueta IN ('Real','Estimado','Simulado','Por levantar')),
+    etiqueta           VARCHAR(12) NOT NULL CHECK (etiqueta IN ('Real','Estimado','Simulado','Por levantar','Pronóstico')),
     metodo_id          VARCHAR(30) NOT NULL,
     version_parametros VARCHAR(10) NOT NULL,
     semilla            BIGINT,
@@ -223,6 +262,35 @@ CREATE TABLE plan_seguimiento (                  -- avance y gasto por acción y
     gasto_real  NUMERIC    NOT NULL,
     etiqueta    VARCHAR(12) NOT NULL DEFAULT 'Simulado',
     PRIMARY KEY (codigo, periodo)
+);
+
+-- ---------- Pronóstico (lo calcula la API en cada corte; solo inserción) ----------
+-- Un modelo por indicador y corte: método elegido por el menor error a 3 meses (MASE) en la historia hasta el corte.
+CREATE TABLE pronostico_modelo (
+    corte        DATE        NOT NULL,
+    indicador_id VARCHAR(8)  NOT NULL REFERENCES indicadores,
+    metodo       VARCHAR(20) NOT NULL CHECK (metodo IN ('ultimo','estacional','holt','poisson','plan')),
+    mase         NUMERIC,                         -- error del método elegido (NULL en conteos y en 'plan')
+    prob_rojo_3m NUMERIC CHECK (prob_rojo_3m BETWEEN 0 AND 1),
+    motivo       TEXT,                            -- por qué no se pronostica (metodo = 'plan')
+    semilla      BIGINT      NOT NULL,
+    version_modelo VARCHAR(10) NOT NULL,
+    fecha_calculo TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (corte, indicador_id)
+);
+CREATE TABLE pronosticos (
+    corte        DATE        NOT NULL,
+    indicador_id VARCHAR(8)  NOT NULL,
+    h            SMALLINT    NOT NULL CHECK (h BETWEEN 1 AND 60),   -- meses después del corte (hasta el fin del horizonte, dic 2030)
+    periodo      DATE        NOT NULL,
+    p10          NUMERIC     NOT NULL,
+    p50          NUMERIC     NOT NULL,
+    p90          NUMERIC     NOT NULL,
+    meta         NUMERIC,
+    prob_rojo    NUMERIC     NOT NULL CHECK (prob_rojo BETWEEN 0 AND 1),
+    etiqueta     VARCHAR(12) NOT NULL DEFAULT 'Pronóstico' CHECK (etiqueta = 'Pronóstico'),
+    PRIMARY KEY (corte, indicador_id, h),
+    FOREIGN KEY (corte, indicador_id) REFERENCES pronostico_modelo
 );
 
 -- ---------- Salidas del flujo ----------
@@ -277,4 +345,8 @@ END $$;
 CREATE TRIGGER tr_mediciones_inmutable BEFORE UPDATE OR DELETE ON mediciones
     FOR EACH ROW EXECUTE FUNCTION fn_solo_insercion();
 CREATE TRIGGER tr_madurez_inmutable BEFORE UPDATE OR DELETE ON procesos_madurez
+    FOR EACH ROW EXECUTE FUNCTION fn_solo_insercion();
+CREATE TRIGGER tr_pronosticos_inmutable BEFORE UPDATE OR DELETE ON pronosticos
+    FOR EACH ROW EXECUTE FUNCTION fn_solo_insercion();
+CREATE TRIGGER tr_pronostico_modelo_inmutable BEFORE UPDATE OR DELETE ON pronostico_modelo
     FOR EACH ROW EXECUTE FUNCTION fn_solo_insercion();
