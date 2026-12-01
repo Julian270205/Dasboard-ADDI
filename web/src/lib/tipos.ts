@@ -1,7 +1,11 @@
 // Forma del JSON de addi.api_dashboard() (db/04_funciones.sql de la v1), que la API entrega en GET /tablero.
 
-export type Etiqueta = 'Real' | 'Estimado' | 'Simulado' | 'Por levantar'
-export type Semaforo = 'verde' | 'amarillo' | 'rojo' | 'gris'
+export type Etiqueta = 'Real' | 'Estimado' | 'Simulado' | 'Por levantar' | 'Pronóstico'
+/** 'base' = línea base: la meta todavía no rige (antes de inicio_compromiso). */
+export type Semaforo = 'verde' | 'amarillo' | 'rojo' | 'gris' | 'base'
+/** 'hoy' = corte operativo, 'escenario' = corte del plan, o un mes 'AAAA-MM' entre hoy y dic 2030. */
+export type Vista = 'escenario' | 'hoy' | `${number}-${number}`
+export type FuncionNist = 'Gobernar' | 'Mapear' | 'Medir' | 'Gestionar'
 export type Evidencia = 'V' | 'I' | 'NV'
 export type Pestana = 'Estrategia' | 'Datos' | 'Seguridad' | 'IA' | 'Operación' | 'COBIT'
 
@@ -44,6 +48,20 @@ export interface Indicador {
   cobit: string[] | null
   acciones: string[] | null
   riesgos: string[] | null
+  inicio_compromiso: string | null
+  nist: FuncionNist | null
+  pronostico: Pronostico | null
+  /** Meta escalonada [desde, meta] de los indicadores que salen de una evaluación formal (#19, #38). */
+  trayectoria: [string, number][] | null
+}
+
+/** Pronóstico guardado por la API en el corte de la vista. puntos: [periodo, p10, p50, p90, meta, prob_rojo]. */
+export interface Pronostico {
+  metodo: 'ultimo' | 'estacional' | 'holt' | 'poisson' | 'plan'
+  mase: number | null
+  prob_rojo_3m: number | null
+  motivo: string | null
+  puntos: [string, number, number, number, number | null, number][] | null
 }
 
 export interface ObjetivoCobit {
@@ -106,6 +124,9 @@ export interface Accion {
   gasto_plan: number
   gasto_real: number
   fase: 'No iniciada' | 'En curso' | 'Terminada' | 'Sin fechas'
+  /** Acción agregada por la propuesta del equipo (por aprobar) para que las metas sean logrables. */
+  nueva: boolean
+  cobit_extra: string[] | null
 }
 
 export interface Riesgo {
@@ -142,10 +163,52 @@ export interface Alerta {
   fecha_limite: string
   etiqueta: Etiqueta
   pestana: Pestana
+  tipo: 'alerta'
+}
+
+export interface Anticipada {
+  indicador: string
+  nombre: string
+  pestana: Pestana
+  responsable: string
+  prob_rojo_3m: number
+  metodo: Pronostico['metodo']
+  semaforo: Semaforo
+  decision: string | null
+  etiqueta: 'Pronóstico'
+  que_pasa: string
+}
+
+export interface Evaluaciones {
+  corte: string
+  dmma: {
+    fecha: string; base: number; al_corte: number; meta: number
+    areas: { area: string; peso: number; base: number; al_corte: number; objetivo: number; criterios: number }[]
+    iniciativas: { iniciativa: string; accion: string; nombre: string; fin: string; nueva: boolean; criterios: string; ganancia: number; terminada: boolean }[]
+  }
+  ia: {
+    fecha: string; preguntas: number; base: number; al_corte: number
+    pilares: { pilar: string; base_pct: number; al_corte_pct: number; preguntas: number }[]
+    acciones: { accion: string; preguntas: string; fin: string }[]
+  }
+}
+
+export interface Simulador {
+  mes0: string
+  fin_horizonte: string
+  variabilidad: number
+  prob_termina: number
+  semilla: number
+  acciones: { codigo: string; accion: string; ruta: string; responsable: string; inicio: string; fin: string; mes_fin: number; nueva: boolean }[]
+  dmma: { meta: number; base: number; fecha_meta: string; criterios: { id: string; area: string; ganancia: number; acciones: string[] }[] }
+  cobit: { fecha_meta: string; procesos: { codigo: string; nombre: string; dominio: string; nivel: number; objetivo: number; acciones: string[] | null }[] }
+  trayectorias: Record<string, [string, number][]>
 }
 
 export interface Tablero {
   config: Record<string, string>
+  vista: Vista
+  cortes: { hoy: string; escenario: string; vigente: string; operativo: string; hasta: string }
   generado: string
   consultado: string
   supuestos: { id: string; supuesto: string; valor: string; estado: string }[]
@@ -160,6 +223,8 @@ export interface Tablero {
   plan: Accion[]
   riesgos: Riesgo[]
   alertas: Alerta[]
+  anticipadas: Anticipada[]
+  evaluaciones: Evaluaciones
   modelos_ia: { modelo_id: string; nombre: string; riesgo: string; dueno: string; estado: string; proxima_revision: string | null; apagado_rapido: boolean; usos_no_permitidos: string; ancla: string }[]
   calendario: { fecha: string; evento: string; tipo: string; factor_carga: number; fuente: string | null }[] | null
   ejecuciones: { fecha: string; resultado: string }[]

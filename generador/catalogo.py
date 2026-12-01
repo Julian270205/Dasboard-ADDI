@@ -53,8 +53,10 @@ OBJETIVOS_BSC = [  # código, perspectiva, nombre, contribuye_a
 
 def I(id, elem, sec, pest, obj, nombre, unidad, sentido, clase, ancla, formula, resp, que_mide, metas, cobit=None,
       sigma="Ninguno", rango=(None, None), rojo=None, tipo="Lagging", reloj="operativo", fuente="Generador v1.0",
-      impacto=None, decision=None, principal=True, validos=(None, None)):
-    return dict(id=id, elemento=elem, seccion=sec, pestana=pest, objetivo_bsc=obj, nombre=nombre, unidad=unidad, sentido=sentido,
+      impacto=None, decision=None, principal=True, validos=(None, None), compromiso=None):
+    """compromiso: mes desde el que rige la meta. Antes de esa fecha el semáforo muestra «Línea base» (gris).
+    Si no se da, los indicadores del BSC (con objetivo_bsc) arrancan con el plan, en 2027-01."""
+    return dict(compromiso=compromiso or ("2027-01" if obj else None), id=id, elemento=elem, seccion=sec, pestana=pest, objetivo_bsc=obj, nombre=nombre, unidad=unidad, sentido=sentido,
                 clase=clase, ancla=ancla, formula=formula, responsable=resp, que_mide=que_mide, metas=metas, cobit=cobit, sigma=sigma,
                 rango=rango, rojo=rojo, tipo=tipo, reloj=reloj, fuente=fuente, impacto=impacto, decision=decision,
                 principal=principal, validos=validos)
@@ -62,13 +64,13 @@ def I(id, elem, sec, pest, obj, nombre, unidad, sentido, clase, ancla, formula, 
 SA = "Sin ancla pública"
 INDICADORES = [
  # ---------------- D. Datos ----------------
- I("19", 19, "D", "Datos", None, "Madurez de datos (promedio de áreas)", "nivel 1-5", "Max", 1, "APO14 del diagnóstico de sensibilización (desempeño 2, formal y auditado)",
-   "Promedio de las cuatro áreas. Cada área sube 0,1 por trimestre mientras S-04 está activa", "Head of Data / DPO", "Qué tan ordenado está el manejo de datos por área", 3, "APO14",
-   impacto="Datos poco gobernados debilitan los modelos y los reportes", decision="Priorizar el área con menor madurez en S-04", validos=(1, 5)),
- I("19a", 19, "D", "Datos", None, "Madurez de datos · Riesgo y crédito", "nivel 1-5", "Max", 1, "Estimación declarada del equipo", "Base 3; +0,1 por trimestre con S-04", "Head of Data / DPO", "Madurez de datos del área", 3, principal=False, validos=(1, 5)),
- I("19b", 19, "D", "Datos", None, "Madurez de datos · Comercios", "nivel 1-5", "Max", 1, "Estimación declarada del equipo", "Base 2; +0,1 por trimestre con S-04", "Head of Data / DPO", "Madurez de datos del área", 3, principal=False, validos=(1, 5)),
- I("19c", 19, "D", "Datos", None, "Madurez de datos · Finanzas y regulatorio", "nivel 1-5", "Max", 1, "Estimación declarada del equipo", "Base 3; +0,1 por trimestre con S-04", "Head of Data / DPO", "Madurez de datos del área", 3, principal=False, validos=(1, 5)),
- I("19d", 19, "D", "Datos", None, "Madurez de datos · Producto y analítica", "nivel 1-5", "Max", 1, "Estimación declarada del equipo", "Base 2; +0,1 por trimestre con S-04", "Head of Data / DPO", "Madurez de datos del área", 3, principal=False, validos=(1, 5)),
+ I("19", 19, "D", "Datos", None, "Madurez de gestión de datos (DMMA)", "nivel 0-5", "Max", 1,
+   "Matriz DMMA DAMA-DMBOK2 (28-nov-2026): 1,57, nivel 2 Repetible; meta 3,23",
+   "Suma ponderada de los 44 criterios (peso del área × peso del criterio × nivel). Cada criterio sube a su nivel objetivo en la evaluación "
+   "trimestral en que ya terminó la acción del plan que lo cubre (calendario maestro: el plan del BSC)",
+   "Head of Data / DPO", "Madurez de la gestión de datos en las 11 áreas DAMA", {2026: 1.57, 2027: 1.62, 2028: 2.1, 2029: 3.23, 2030: 3.23}, "APO14",
+   impacto="Datos poco gobernados debilitan los modelos y los reportes a la SFC", decision="Revisar la acción del plan que cubre el área más atrasada",
+   fuente="Evaluación DMMA (generador/evaluaciones.json)", validos=(0, 5), compromiso="2027-01"),
  I("PI2.2", 20, "D", "Datos", "PI2", "Datos críticos con dueño y reglas de calidad", "%", "Max", 3, SA + ". Línea base 0 % del BSC",
    "Plano en la base hasta que arranca S-04; luego +1,5 puntos al mes, techo 85 %", "Head of Data / DPO", "Porcentaje de datos críticos que tienen dueño nombrado y reglas de calidad",
    {2026: 0, 2027: 20, 2028: 40, 2029: 60, 2030: 85}, "APO14", sigma="1,5 puntos", tipo="Leading",
@@ -79,6 +81,31 @@ INDICADORES = [
  I("22", 22, "D", "Datos", None, "Reportes a la SFC que cuadran y se pueden rastrear", "%", "Max", 3, "[I] Vacante de Regulatory Reporting Manager",
    "Base 96 %; baja 3 puntos en meses de cierre trimestral", "Regulatory Reporting Manager", "Porcentaje de reportes regulatorios conciliados y trazables", 99, "MEA03", sigma="1 punto", rojo=95,
    impacto="Riesgo de requerimientos o sanciones del supervisor", decision="Reforzar la conciliación antes del próximo cierre trimestral", validos=(0, 100)),
+ # Indicadores nuevos de gobierno de datos (propuesta Nexus): cubren criterios DMMA. Se empiezan a medir en 2027.
+ I("GD1", None, "D", "Datos", None, "Activos críticos del catálogo con dueño y definición", "%", "Max", 3, SA + ". Criterio DMMA MD-04",
+   "Hitos: 10 % hoy; sube con S-05 y G-01 hasta 80 % en dic 2028", "Head of Data / DPO", "Cobertura del catálogo de datos críticos",
+   {2026: 10, 2027: 30, 2028: 80, 2029: 85, 2030: 90}, "APO14", sigma="2 puntos", tipo="Leading", fuente="Propuesta Nexus", validos=(0, 100), compromiso="2027-01",
+   impacto="Sin dueño ni definición, los datos críticos se usan de forma distinta en cada área", decision="Asignar dueño a los activos pendientes"),
+ I("GD2", None, "D", "Datos", None, "Datos críticos con linaje de punta a punta", "%", "Max", 3, SA + ". Criterio DMMA MD-02",
+   "Hitos: 5 % hoy; sube con S-05 hasta 60 % en dic 2028", "Head of Data / DPO", "Trazabilidad de los datos críticos desde el origen hasta el reporte",
+   {2026: 5, 2027: 20, 2028: 60, 2029: 70, 2030: 80}, "APO14", sigma="2 puntos", tipo="Leading", fuente="Propuesta Nexus", validos=(0, 100), compromiso="2027-01",
+   impacto="Sin linaje no se puede probar a la SFC de dónde sale una cifra", decision="Priorizar el linaje de los reportes regulatorios"),
+ I("GD3", None, "D", "Datos", None, "Clientes duplicados en el maestro", "%", "Min", 3, SA + ". Criterio DMMA MDM-04",
+   "4 % hoy; baja con G-02 (Golden Record) hasta menos de 1 % en dic 2028", "Head of Data / VP Producto", "Registros de cliente duplicados en el maestro",
+   {2026: 4, 2027: 4, 2028: 1, 2029: 1, 2030: 1}, "APO14", sigma="0,2 puntos", fuente="Propuesta Nexus", validos=(0, 100), compromiso="2027-01",
+   impacto="Duplicados distorsionan el riesgo de crédito y el reporte a centrales", decision="Revisar las reglas de cruce del Golden Record"),
+ I("GD4", None, "D", "Datos", None, "Esquemas productivos que cumplen el estándar", "%", "Max", 3, SA + ". Criterio DMMA DM-04",
+   "40 % hoy; sube con G-01 y M-05 hasta 90 % en dic 2028", "Arquitectura / CTO", "Esquemas de bases productivas que siguen el estándar de modelado",
+   {2026: 40, 2027: 60, 2028: 90, 2029: 90, 2030: 90}, "APO14", sigma="2 puntos", tipo="Leading", fuente="Propuesta Nexus", validos=(0, 100), compromiso="2027-01",
+   impacto="Modelos sin estándar encarecen cada integración", decision="Exigir el estándar en la compuerta de arquitectura"),
+ I("GD5", None, "D", "Datos", None, "Interfaces críticas con contrato de datos versionado", "%", "Max", 3, SA + ". Criterio DMMA DII-02",
+   "20 % hoy; sube con G-01 hasta 100 % en dic 2027", "Ingeniería de Datos", "Interfaces críticas con contrato de datos versionado",
+   {2026: 20, 2027: 100, 2028: 100, 2029: 100, 2030: 100}, "APO14", sigma="3 puntos", tipo="Leading", fuente="Propuesta Nexus", validos=(0, 100), compromiso="2027-01",
+   impacto="Un cambio sin contrato rompe los reportes y los modelos aguas abajo", decision="Versionar el contrato de las interfaces pendientes"),
+ I("GD6", None, "D", "Datos", None, "Variables de modelos con finalidad declarada al cliente", "%", "Max", 3, SA + ". Criterio DMMA DS-03 (Ley 1581 de 2012)",
+   "30 % hoy; sube con D-01 hasta 100 % en jun 2027", "Oficina de Protección de Datos", "Variables usadas por los modelos de IA cuya finalidad se informó al cliente",
+   {2026: 30, 2027: 100, 2028: 100, 2029: 100, 2030: 100}, "APO04", sigma="2 puntos", tipo="Leading", fuente="Propuesta Nexus", validos=(0, 100), compromiso="2027-01",
+   impacto="Usar datos para una finalidad no informada incumple la Ley 1581", decision="Declarar la finalidad o retirar la variable del modelo"),
  # ---------------- E. Seguridad y privacidad ----------------
  I("23", 23, "E", "Seguridad", None, "Datos sensibles cifrados u ocultos", "%", "Max", 3, "[V] Tratamiento de biometría y datos personales en las autorizaciones públicas",
    "Plano en 90 % hasta que arranca S-03; luego +0,8 puntos al mes, techo 99 %. Nunca decrece", "CISO", "Porcentaje de datos sensibles cifrados o enmascarados",
@@ -129,12 +156,13 @@ INDICADORES = [
  I("36", 36, "F", "IA", None, "Incidentes de IA", "n/mes", "Min", 3, SA, "0,3 × V. Escenario de estrés «chatbot manipulado» desactivado por defecto",
    "CISO", "Incidentes atribuibles a modelos de IA", 1, "APO12", sigma="20 %", rojo=2,
    impacto="Riesgo nuevo de la IA generativa frente a clientes", decision="Revisar las barreras del asistente y su apagado rápido", validos=(0, None)),
- I("38", 38, "F", "IA", None, "Madurez de IA (promedio)", "nivel 1-5", "Max", 1, "Estimación declarada del equipo", "Promedio de transparencia, equidad, robustez y responsabilidad",
-   "Chief Risk Officer", "Qué tan bien se gobierna la IA", {2026: 2.25, 2027: 2.25, 2028: 2.5, 2029: 2.5, 2030: 3}, "APO04", impacto="La IA se usa sin gobierno suficiente", decision="Avanzar la acción S-06", validos=(1, 5)),
- I("38a", 38, "F", "IA", None, "Madurez de IA · Transparencia", "nivel 1-5", "Max", 1, "Estimación declarada del equipo", "2; +1 al cerrar S-06", "Chief Risk Officer", "Dimensión de madurez de IA", 3, principal=False, validos=(1, 5)),
- I("38b", 38, "F", "IA", None, "Madurez de IA · Equidad", "nivel 1-5", "Max", 1, "Estimación declarada del equipo", "2", "Chief Risk Officer", "Dimensión de madurez de IA", 3, principal=False, validos=(1, 5)),
- I("38c", 38, "F", "IA", None, "Madurez de IA · Robustez", "nivel 1-5", "Max", 1, "Estimación declarada del equipo", "3", "Chief Risk Officer", "Dimensión de madurez de IA", 3, principal=False, validos=(1, 5)),
- I("38d", 38, "F", "IA", None, "Madurez de IA · Responsabilidad", "nivel 1-5", "Max", 1, "Estimación declarada del equipo", "2; +1 al cerrar S-06", "Chief Risk Officer", "Dimensión de madurez de IA", 3, principal=False, validos=(1, 5)),
+ I("38", 38, "F", "IA", None, "Gobernanza de IA (evaluación de 29 preguntas)", "nivel 0-5", "Max", 1,
+   "Evaluación de gobernanza de IA (29-nov-2026): 37,07 % = 1,85, Básico",
+   "5 × promedio de las 29 preguntas (0, 25, 50 o 100 %). S-06 sube un escalón las preguntas 1, 2, 6 y 21 y S-07 las 8 y 12, "
+   "en la evaluación trimestral en que ya terminaron. Básico 21–40 %, Intermedio 41–60 %, Avanzado 61–80 %",
+   "Chief Risk Officer", "Qué tan bien se gobierna la IA (NIST AI RMF: Gobernar)", {2026: 1.85, 2027: 1.85, 2028: 2.11, 2029: 2.11, 2030: 3.05}, "APO04",
+   impacto="La IA se usa sin gobierno suficiente", decision="Avanzar S-06 y definir las acciones de IA 2029–2030 que llevan a Avanzado",
+   fuente="Evaluación de gobernanza de IA (generador/evaluaciones.json)", validos=(0, 5), compromiso="2027-01"),
  I("PI2.1", None, "J", "IA", "PI2", "Modelos críticos con explicabilidad y supervisión humana", "%", "Max", 1, "Hito del documento: 0 hoy; 2027 inventario y política, 2028 80 %, 2029 100 %",
    "Interpolación lineal entre los hitos mientras S-06 está activa", "Chief Risk Officer", "Porcentaje de modelos críticos explicables y con supervisión humana",
    {2026: 0, 2027: 20, 2028: 80, 2029: 100, 2030: 100}, "APO04", sigma="2 puntos", tipo="Leading", reloj="plan", fuente="BSC IT Addi",
@@ -216,6 +244,10 @@ INDICADORES = [
 ]
 
 # ---------------- Plan y riesgos reales de la BD del BSC ----------------
+# El plan de acción (#39 gasto, #40 avance) se mide desde que arranca el plan del BSC.
+for _i in INDICADORES:
+    if _i["id"] in ("39", "40"): _i["compromiso"] = "2027-01"
+
 BSC = json.loads((Path(__file__).parent / "bsc.json").read_text(encoding="utf-8"))
 POR_CONFIRMAR = "BD del BSC · vínculo COBIT por confirmar"
 
@@ -262,14 +294,76 @@ def _meses(a):
     return (y2 - y1) * 12 + m2 - m1 + 1
 
 
-# Peso en el presupuesto (índice que suma 100), proporcional a la duración. El peso real es un pendiente del equipo.
-_TOTAL = sum(_meses(a) for a in BSC["plan"])
-INICIATIVAS = [  # código, acción, ruta, obj BSC, obj COBIT, responsable, inicio, fin, indicador, peso, origen, estado BSC
-    (a["codigo"], a["accion"], a["ruta"], a["objetivo_bsc"], PLAN_VINCULOS[a["codigo"]][0], a["responsable"],
-     _fecha(a["inicio_anio"], a["inicio_semestre"], False), _fecha(a["fin_anio"], a["fin_semestre"], True),
-     PLAN_VINCULOS[a["codigo"]][1], round(100 * _meses(a) / _TOTAL, 2), POR_CONFIRMAR, a["estado"])
-    for a in BSC["plan"]
+# Propuesta Nexus (por aprobar) para que las metas sean logrables (ver la propuesta escrita, sección Métricas unificadas):
+# fechas para N-01 y N-03, que la BD del BSC no trae, y acciones nuevas de datos y de cierre de brechas COBIT.
+PROPUESTA = "Propuesta Nexus · por aprobar"
+FECHAS_PROPUESTAS = {"N-01": ("2027-01", "2027-12"), "N-03": ("2027-01", "2027-12")}
+ACCIONES_NUEVAS = [  # código, acción, ruta, obj BSC, obj COBIT, responsable, inicio, fin, indicador
+    ("G-01", "Métricas de gobierno de datos: tablero de KPIs de gobierno, contratos de datos, estándar de modelado y retención documental medidos",
+     "Gobierno de datos", "PI2", "APO14", "Head of Data", "2027-01", "2027-12", "GD5"),
+    ("G-02", "Golden Record de cliente y comercio: reglas de cruce y fusión aprobadas y fuente única", "Gobierno de datos", "PI2", "APO14",
+     "Head of Data y VP Producto", "2028-01", "2028-12", "GD3"),
+    ("G-03", "Gestor documental con taxonomía, tabla de retención y conservación de soportes", "Gobierno de datos", "PI2", "APO14",
+     "Jurídica y Oficial de Cumplimiento", "2028-01", "2028-12", None),
+    ("C-01", "Gobierno, portafolio y presupuesto de TI: marco de gobierno, beneficios, riesgo de portafolio y costos", "Cierre de brechas COBIT", "AC3", "EDM02",
+     "CTO y CFO", "2029-01", "2029-12", None),
+    ("C-02a", "PMO de TI, primera etapa: método de programas y proyectos y tablero de portafolio", "Cierre de brechas COBIT", "AC3", "BAI01",
+     "Dirección de TI (PMO)", "2027-07", "2028-06", "40"),
+    ("C-02b", "PMO de TI, segunda etapa: gestión de beneficios y lecciones aprendidas", "Cierre de brechas COBIT", "AC3", "BAI01",
+     "Dirección de TI (PMO)", "2029-01", "2029-12", "40"),
+    ("C-03a", "Relaciones con el negocio y gestión del cambio organizativo, primera etapa", "Cierre de brechas COBIT", "AC1", "APO08",
+     "CTO y Head of People", "2028-01", "2028-12", None),
+    ("C-03b", "Relaciones con el negocio, segunda etapa: acuerdos de nivel con cada área", "Cierre de brechas COBIT", "AC1", "APO08",
+     "CTO y Head of People", "2030-01", "2030-06", None),
+    ("C-04", "Calidad, configuración y monitoreo: sistema de calidad, CMDB, problemas y monitoreo del desempeño", "Cierre de brechas COBIT", "PI3", "APO11",
+     "Líder de Operaciones TI y Soporte", "2028-07", "2029-06", None),
 ]
+# Objetivos COBIT adicionales que mueve cada acción (además del de su fila). Por confirmar con el equipo.
+VINCULOS_EXTRA = {"C-01": ["EDM04", "APO01", "APO02", "APO05", "APO06"], "C-02a": ["BAI11"], "C-02b": ["BAI11"],
+                  "C-03a": ["BAI05"], "C-04": ["BAI10", "DSS03", "MEA01"]}
+
+def _meses_ym(ini, fin):
+    if not ini: return 0
+    (y1, m1), (y2, m2) = map(int, ini.split("-")), map(int, fin.split("-"))
+    return (y2 - y1) * 12 + m2 - m1 + 1
+
+_FILAS = []
+for a in BSC["plan"]:
+    ini, fin = _fecha(a["inicio_anio"], a["inicio_semestre"], False), _fecha(a["fin_anio"], a["fin_semestre"], True)
+    origen = POR_CONFIRMAR
+    if a["codigo"] in FECHAS_PROPUESTAS:
+        ini, fin = FECHAS_PROPUESTAS[a["codigo"]]; origen = "BD del BSC · fechas: " + PROPUESTA
+    _FILAS.append((a["codigo"], a["accion"], a["ruta"], a["objetivo_bsc"], PLAN_VINCULOS[a["codigo"]][0], a["responsable"], ini, fin,
+                   PLAN_VINCULOS[a["codigo"]][1], origen, a["estado"]))
+_FILAS += [(*n, PROPUESTA, "Propuesta") for n in ACCIONES_NUEVAS]
+
+# Peso en el presupuesto (índice que suma 100), proporcional a la duración. El peso real es un pendiente del equipo.
+_TOTAL = sum(_meses_ym(f[6], f[7]) for f in _FILAS)
+INICIATIVAS = [  # código, acción, ruta, obj BSC, obj COBIT, responsable, inicio, fin, indicador, peso, origen, estado BSC
+    (f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], round(100 * _meses_ym(f[6], f[7]) / _TOTAL, 2), f[9], f[10]) for f in _FILAS
+]
+
+# ---------------- Evaluaciones formales (generador/evaluaciones.json, ver extraer_evaluaciones.py)
+EVAL = json.loads((Path(__file__).parent / "evaluaciones.json").read_text(encoding="utf-8"))
+# Iniciativa de la hoja de ruta DMMA -> acción del plan que la cubre (calendario maestro = plan del BSC).
+# La hoja de ruta DMMA cita los códigos PETI; las equivalencias IT00x <-> S-xx están por confirmar.
+DMMA_ACCION = {"DG-01": "S-04", "MD-02": "S-05", "DQ-02": "S-05", "DSO-01": "S-01", "DS-02": "S-03", "DS-04": "S-02",
+               "DS-03": "D-01", "DA-02": "M-05", "DII-03": "S-05", "DQ-04": "S-05", "DSO-04": "M-07", "MDM-02": "G-02",
+               "DCM-02": "G-03", "DWBI-01": "S-05"}
+DMMA_HUERFANOS = "G-01"   # los criterios con brecha que ninguna iniciativa DMMA cubre los toma la acción de métricas
+# Gobernanza de IA: preguntas que sube cada acción (un escalón: 0 -> 25 -> 50 -> 100 %). Supuesto del equipo.
+IA_ACCION = {"S-06": [1, 2, 6, 21], "S-07": [8, 12]}
+# Pilares de la evaluación de IA (agrupación aproximada del equipo; el informe solo trae la gráfica por pilar).
+IA_PILARES = {
+    "Gestión de IA · ISO 42001": [1, 2, 5, 6, 9, 17, 18, 19, 21, 22],
+    "Ciberseguridad · ISO 27090/27091": [7, 8, 10, 11, 12, 13, 14, 15, 16],
+    "IA explicable · ISO 23894": [3, 20, 23, 25, 26],
+    "Regulación UE · AI Act": [4, 24],
+    "Marco nacional · CONPES 4144": [27, 28, 29],
+}
+# Función del NIST AI RMF 1.0 de cada indicador de la pestaña IA
+NIST = {"38": "Gobernar", "PI2.1": "Gobernar", "GD6": "Mapear", "31": "Medir", "32": "Medir", "33": "Medir", "34": "Medir",
+        "35": "Medir", "36": "Gestionar"}
 
 RIESGOS = [  # id, riesgo, categoría, obj BSC, P, I, proceso COBIT, dueño, señal, mitigación, acciones, estado, origen
     (r["riesgo_id"], r["riesgo"], RIESGOS_VINCULOS[r["riesgo_id"]][0], r["objetivo_bsc"], r["probabilidad"], r["impacto"],

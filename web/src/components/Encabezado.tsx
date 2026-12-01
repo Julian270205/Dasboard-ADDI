@@ -3,30 +3,32 @@ import { useMemo, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { ApiError, api, enviar } from '../lib/api'
 import { tieneRol, usePerfil, useSalir } from '../lib/auth'
-import { mes } from '../lib/formato'
 import { PERSPECTIVAS, cuenta, pendientes, principales, useTablero } from '../lib/tablero'
-import { textoN8n, type EstadoN8n, type PropuestaDetalle } from '../lib/tipos'
+import { textoN8n, type EstadoN8n, type PropuestaDetalle, type Tablero, type Vista } from '../lib/tipos'
+import DialogoExportar from './DialogoExportar'
+import { SelectorMes, mesesEntre } from './SelectorMes'
 import { SEMAFORO } from './ui'
 
 const PESTANAS = [
   { a: '/', texto: 'General' }, { a: '/estrategia', texto: 'Estrategia de TI' }, { a: '/datos', texto: 'Datos' },
   { a: '/seguridad', texto: 'Seguridad' }, { a: '/ia', texto: 'IA' }, { a: '/operacion', texto: 'Operación' }, { a: '/cobit', texto: 'COBIT' },
+  { a: '/simulador', texto: 'Simulador' },
 ]
 
 /**
- * La barra superior: lo primero que ve el CIO. Arriba la identidad y los controles; en medio los dos relojes,
- * la vigencia del dato y los contadores; abajo las pestañas. El borde inferior es el "pulso": la proporción de
+ * La barra superior: lo primero que ve el CIO. Arriba la identidad y los controles; abajo las pestañas; en la barra
+ * de estado el selector de corte (una sola fecha para toda la pantalla), la vigencia del dato y los contadores. El borde inferior es el "pulso": la proporción de
  * indicadores en rojo, ámbar, verde y sin dato, de un vistazo y en cualquier pestaña.
  */
 export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto: string }) => void }) {
-  const { D, filtros, setFiltros } = useTablero()
+  const { D, filtros, setFiltros, setVista, cargando } = useTablero()
   const { data: yo } = usePerfil()
   const salir = useSalir()
   const qc = useQueryClient()
   const esAdmin = tieneRol(yo, 'admin'), esAprobador = tieneRol(yo, 'aprobador')
   const P = principales(D)
   const c = D.config
-  const n = { rojo: cuenta(P, 'rojo'), amarillo: cuenta(P, 'amarillo'), verde: cuenta(P, 'verde'), gris: cuenta(P, 'gris') }
+  const n = { rojo: cuenta(P, 'rojo'), amarillo: cuenta(P, 'amarillo'), verde: cuenta(P, 'verde'), gris: cuenta(P, 'gris'), base: cuenta(P, 'base') }
   const total = P.length || 1
   const dias = Math.floor((new Date(D.consultado).getTime() - new Date(D.generado).getTime()) / 864e5)
   const viejo = dias > Number(c.dias_vigencia ?? 45)
@@ -34,6 +36,7 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
   const porDecidir = mias.data?.pendientes.filter((p) => p.puede_decidir).length ?? 0
   const n8n = useQuery({ queryKey: ['admin', 'n8n'], queryFn: () => api<EstadoN8n>('/admin/n8n'), enabled: esAdmin, refetchInterval: 60_000 })
   const estadoN8n = textoN8n(n8n.data)
+  const [exportar, setExportar] = useState(false)
 
   const reloj = useMutation({
     mutationFn: (accion: 'avanzar' | 'reiniciar') => enviar<{ ok: boolean; mensaje: string; ya_hecho?: boolean }>(`/admin/reloj/${accion}`),
@@ -46,7 +49,8 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
       isActive ? 'font-semibold text-tinta after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-acento' : 'text-tinta-2 hover:text-tinta'}`
 
   return (
-    <header className="sticky top-0 z-30 border-b border-linea bg-papel/95 backdrop-blur supports-[backdrop-filter]:bg-papel/85">
+    <>
+    <header className="no-imprimir sticky top-0 z-30 border-b border-linea bg-papel/95 backdrop-blur supports-[backdrop-filter]:bg-papel/85">
       <div className="mx-auto flex max-w-[1440px] flex-col px-5 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-4 pb-2">
           <div className="flex items-center gap-3">
@@ -70,6 +74,8 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
                   className="min-h-9 rounded-lg px-2.5 text-[13px] text-tinta-2 hover:text-tinta disabled:opacity-60">Reiniciar</button>
               </div>
             )}
+            <button type="button" onClick={() => setExportar(true)} title="Exportar una o varias pestañas a PDF"
+              className="min-h-9 rounded-lg bg-acento px-3.5 text-[13px] font-semibold text-white hover:bg-[#244bb8]">Exportar</button>
             <Usuario nombre={yo?.nombre} roles={yo?.roles ?? []} salir={salir} />
           </div>
         </div>
@@ -90,8 +96,7 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
       </div>
       <div className="border-t border-linea bg-lienzo/60">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-5 gap-y-1 px-5 py-2 text-[12.5px] text-tinta-2 sm:px-8">
-          <Reloj nombre="Corte operativo" valor={mes(c.corte_operativo, true)} ayuda="Datos, Seguridad, IA y Operación" />
-          <Reloj nombre="Corte del plan" valor={mes(c.corte_plan, true)} ayuda="BSC ligado a hitos, plan y riesgos residuales" />
+          <SelectorVista cambiar={setVista} cortes={D.cortes} cargando={cargando} />
           <span className={viejo ? 'text-rojo' : ''} title={c.documento_fuente}>
             {viejo ? 'Datos desactualizados' : 'Datos al día'}: generados hace {dias} {dias === 1 ? 'día' : 'días'}, parámetros {c.version_parametros}
           </span>
@@ -102,7 +107,7 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
             </NavLink>
           )}
           <span className="ml-auto flex items-center gap-3" aria-label="Indicadores por estado">
-            {(['rojo', 'amarillo', 'verde'] as const).map((s) => (
+            {(['rojo', 'amarillo', 'verde', 'base'] as const).filter((s) => s !== 'base' || n.base > 0).map((s) => (
               <span key={s} className="flex items-center gap-1" title={`${n[s]} ${SEMAFORO[s].texto.toLowerCase()} de ${total}`}>
                 <span aria-hidden="true" className={SEMAFORO[s].color}>{SEMAFORO[s].forma}</span>
                 <span className="cifra font-semibold text-tinta">{n[s]}</span>
@@ -113,6 +118,8 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
         </div>
       </div>
     </header>
+    {exportar && <DialogoExportar cerrar={() => setExportar(false)} />}
+    </>
   )
 }
 
@@ -125,11 +132,19 @@ function Marca() {
   )
 }
 
-function Reloj({ nombre, valor, ayuda }: { nombre: string; valor: string; ayuda: string }) {
+/**
+ * Corte: toda la pantalla (indicadores, plan, riesgos, alertas y pronóstico) queda en un solo mes, de hoy (corte
+ * operativo) a dic 2030. El mes de hoy viaja como 'hoy' para que siga al reloj cuando avance.
+ */
+function SelectorVista({ cambiar, cortes, cargando }: { cambiar: (v: Vista) => void; cortes: Tablero['cortes']; cargando: boolean }) {
+  const opciones = mesesEntre(cortes.hoy, cortes.hasta)
+  const valor = opciones.includes(cortes.vigente) ? cortes.vigente : cortes.hoy
   return (
-    <span className="flex items-baseline gap-2" title={ayuda}>
-      <span>{nombre}</span>
-      <span className="font-semibold text-tinta first-letter:uppercase">{valor}</span>
+    <span className="flex items-center gap-2" title="Toda la pantalla queda en el mes elegido, de hoy a dic 2030">
+      <span>Corte</span>
+      <SelectorMes compacto id="corte" opciones={opciones} valor={valor} marca={{ mes: cortes.hoy, texto: 'hoy' }}
+        cambiar={(v) => cambiar(v === cortes.hoy ? 'hoy' : (v as Vista))} />
+      {cargando && <span className="text-xs text-tinta-3">actualizando…</span>}
     </span>
   )
 }

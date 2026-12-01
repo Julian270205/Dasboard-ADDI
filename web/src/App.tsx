@@ -9,14 +9,17 @@ import Admin from './pages/Admin'
 import Aprobaciones from './pages/Aprobaciones'
 import Cobit from './pages/Cobit'
 import Estrategia from './pages/Estrategia'
+import Exportar from './pages/Exportar'
 import General from './pages/General'
 import Login from './pages/Login'
+import Simulador from './pages/Simulador'
 import { Datos, IA, Operacion, Seguridad } from './pages/Temas'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/exportar" element={<ConSesion><Exportar /></ConSesion>} />
       <Route element={<ConSesion><Marco /></ConSesion>}>
         <Route index element={<General />} />
         <Route path="estrategia" element={<Estrategia />} />
@@ -25,6 +28,7 @@ export default function App() {
         <Route path="ia" element={<IA />} />
         <Route path="operacion" element={<Operacion />} />
         <Route path="cobit" element={<Cobit />} />
+        <Route path="simulador" element={<Simulador />} />
         <Route path="aprobaciones" element={<ConSesion rol="aprobador"><Aprobaciones /></ConSesion>} />
         <Route path="aprobaciones/:id" element={<ConSesion rol="aprobador"><Aprobaciones /></ConSesion>} />
         <Route path="admin" element={<ConSesion rol="admin"><Admin /></ConSesion>} />

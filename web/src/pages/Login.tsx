@@ -41,7 +41,7 @@ export default function Login() {
           <p className="m-0 text-[44px] font-semibold leading-[1.08] tracking-tight">Gobierno de TI que se mide, se decide y queda escrito.</p>
           <p className="m-0 text-[15px] leading-relaxed text-tinta-2">Balanced Scorecard 2027–2030 y COBIT 2019 en un solo tablero. El flujo mensual propone; una persona con nombre aprueba.</p>
         </div>
-        <span className="text-xs text-tinta-3">Equipo Nexus, Gobernanza y Servicios de TI. Los datos simulados no son datos de Addi.</span>
+        <span className="text-xs text-tinta-3">Equipo Nexus, Gobernanza y Servicios de TI.</span>
       </div>
       <main className="flex items-center justify-center bg-papel p-8">
         <form onSubmit={entrar} className="flex w-full max-w-md flex-col gap-4" aria-describedby={error ? 'error-login' : undefined}>

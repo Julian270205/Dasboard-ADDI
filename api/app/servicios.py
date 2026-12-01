@@ -1,11 +1,14 @@
 """Puente con el esquema `addi` de Julian: la lógica sigue en sus funciones SQL; la API decide quién puede usarlas."""
 
 import json
+import re
 from typing import Any
 
 from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app import pronostico
 from app.config import get_settings
 from app.models import Aprobador, Ejecucion, Usuario
 
@@ -18,8 +21,50 @@ def hay_datos(db: Session) -> bool:
     return bool(db.scalar(text("SELECT to_regprocedure('addi.api_dashboard()') IS NOT NULL")))
 
 
-def tablero(db: Session) -> dict:
+VISTAS = ("escenario", "hoy")
+_MES = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+def vista_valida(db: Session, vista: str | None) -> str | None:
+    """'hoy', 'escenario' o un mes 'AAAA-MM' entre el corte operativo y el fin del horizonte. Otro valor: None."""
+    if vista in VISTAS:
+        return vista
+    if vista and _MES.match(vista):
+        desde, hasta = db.execute(text("SELECT to_char(addi.fn_cfg('corte_operativo')::date, 'YYYY-MM'), "
+                                       "to_char(addi.fn_cfg('fin_horizonte')::date, 'YYYY-MM')")).one()
+        if desde <= vista <= hasta:
+            return vista
+    return None
+
+
+def fijar_vista(db: Session, vista: str | None) -> None:
+    """Una sola fecha para toda la pantalla: la vista vale solo para esta transacción (SET LOCAL)."""
+    if vista:
+        db.execute(text("SELECT set_config('addi.vista', :v, true)"), {"v": vista})
+
+
+def _asegurar_pronostico(db: Session, vista: str) -> None:
+    """Respaldo: si el mes elegido aún no tiene pronóstico guardado (p. ej. justo después de avanzar el reloj), se calcula ahora."""
+    fijar_vista(db, vista)
+    corte = db.scalar(text("SELECT addi.fn_corte('plan')"))
+    if not db.scalar(text("SELECT count(*) FROM addi.pronostico_modelo WHERE corte = :c"), {"c": corte}):
+        try:
+            pronostico.calcular(db, corte)
+            db.commit()
+        except IntegrityError:          # otra petición lo calculó al mismo tiempo
+            db.rollback()
+
+
+def tablero(db: Session, vista: str | None = None) -> dict:
+    vista = vista_valida(db, vista)
+    if vista:
+        _asegurar_pronostico(db, vista)
+    fijar_vista(db, vista)
     return _json(db.scalar(text("SELECT addi.api_dashboard()")))
+
+
+def simulador(db: Session) -> dict:
+    return _json(db.scalar(text("SELECT addi.api_simulador()")))
 
 
 def cfg(db: Session, clave: str) -> str | None:
@@ -144,12 +189,14 @@ def avanzar(db: Session, origen: str) -> dict:
         return {"ok": True, "mensaje": "Ya estaba hecho.", "ya_hecho": True}
     r = _json(db.scalar(text("SELECT addi.fn_avanzar_corte()")))
     if r.get("ok"):
+        r["pronosticos"] = pronostico.calcular_cortes_vigentes(db)
         db.add(Ejecucion(llave=llave, origen=origen, resultado=r))
     return {**r, "ya_hecho": False}
 
 
 def reiniciar(db: Session, origen: str) -> dict:
     r = _json(db.scalar(text("SELECT addi.fn_reiniciar_demo()")))
+    pronostico.calcular_cortes_vigentes(db)
     db.add(Ejecucion(llave=f"reinicio:c{cfg(db, 'corrida')}", origen=origen, resultado=r))
     return r
 

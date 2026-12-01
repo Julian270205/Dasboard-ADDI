@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { ApiError } from '../lib/api'
-import { ProveedorTablero, useTableroQuery } from '../lib/tablero'
+import { ProveedorTablero, useTableroQuery, useVistaGuardada } from '../lib/tablero'
 import Detalle from './Detalle'
+import DetalleBrecha from './DetalleBrecha'
 import Encabezado from './Encabezado'
 import { Aviso, Cargando } from './ui'
 
 /** Marco de todas las pantallas: barra superior, contenido y panel de detalle de indicador. */
 export default function Marco() {
-  const q = useTableroQuery()
+  const [vista, setVista] = useVistaGuardada()
+  const q = useTableroQuery(vista)
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null)
+  useEffect(() => { if (q.error instanceof ApiError && q.error.codigo === 'vista_invalida') setVista('hoy') }, [q.error, setVista])
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 7000); return () => clearTimeout(t) }, [aviso])
 
   if (q.isLoading) return <Cargando />
@@ -25,17 +28,14 @@ export default function Marco() {
     )
   }
   return (
-    <ProveedorTablero D={q.data}>
+    <ProveedorTablero D={q.data} setVista={setVista} cargando={q.isFetching && q.isPlaceholderData}>
       <Encabezado aviso={setAviso} />
       <main className="mx-auto flex max-w-[1440px] flex-col gap-10 px-5 pb-16 pt-7 sm:px-8">
         {aviso && <Aviso tipo={aviso.ok ? 'ok' : 'error'}>{aviso.texto}</Aviso>}
         <Outlet />
-        <p className="m-0 max-w-4xl text-xs text-tinta-3">
-          Regla del tablero: todo dato lleva su etiqueta (real, estimado o simulado) y una cifra calculada hereda la etiqueta menos sólida de sus insumos.
-          Los valores simulados no son datos de Addi: existen para demostrar la lógica del tablero. Equipo Nexus, Gobernanza y Servicios de TI.
-        </p>
       </main>
       <Detalle />
+      <DetalleBrecha />
     </ProveedorTablero>
   )
 }
