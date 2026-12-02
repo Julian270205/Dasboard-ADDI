@@ -107,7 +107,7 @@ function Aprobadores({ avisar }: { avisar: Avisar }) {
                   <label className="sr-only" htmlFor={`${a.dominio}-${campo}`}>{campo === 'titular_id' ? 'Titular' : 'Suplente'} de {a.dominio}</label>
                   <select id={`${a.dominio}-${campo}`} value={a[campo] ?? ''} disabled={fijar.isPending}
                     onChange={(e) => fijar.mutate({ ...a, [campo]: e.target.value ? Number(e.target.value) : null })}
-                    className="min-h-10 w-full rounded-lg border border-linea bg-papel px-2.5 text-[13px]">
+                    className="min-h-10 w-full rounded-control border border-linea bg-papel px-2.5 text-[13px]">
                     <option value="">Sin asignar</option>
                     {candidatos.map((u) => <option key={u.id} value={u.id}>{u.nombre}{u.cargo ? `, ${u.cargo}` : ''}</option>)}
                   </select>
@@ -143,7 +143,7 @@ function Usuarios({ avisar }: { avisar: Avisar }) {
     onSuccess: setClave, onError: (e) => avisar({ ok: false, texto: fallo(e) }),
   })
   function enviarForm(e: FormEvent) { e.preventDefault(); crear.mutate() }
-  const campo = 'min-h-10 rounded-lg border border-linea bg-papel px-3 text-[13.5px]'
+  const campo = 'min-h-10 rounded-control border border-linea bg-papel px-3 text-[13.5px]'
 
   return (
     <Seccion titulo="Usuarios" descripcion="Lector ve el tablero; aprobador decide en sus dominios; administrador maneja el reloj, los usuarios y los aprobadores, pero no aprueba por serlo.">
@@ -156,7 +156,7 @@ function Usuarios({ avisar }: { avisar: Avisar }) {
           <select aria-label="Rol" value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value })} className={campo}>
             <option value="lector">Lector</option><option value="aprobador">Aprobador</option><option value="admin">Administrador</option>
           </select>
-          <button type="submit" disabled={crear.isPending} className="min-h-10 rounded-lg bg-acento px-4 text-[13.5px] font-semibold text-white disabled:opacity-60">Crear usuario</button>
+          <button type="submit" disabled={crear.isPending} className="min-h-10 rounded-control bg-acento px-4 text-[13.5px] font-semibold text-sobre-fuerte disabled:opacity-60">Crear usuario</button>
         </form>
         <Tabla columnas={['Nombre', 'Correo', 'Roles', 'Último acceso', '']} minimo={760}>
           {q.data?.map((u) => (

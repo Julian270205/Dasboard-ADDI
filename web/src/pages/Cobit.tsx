@@ -7,7 +7,7 @@ import { DOMINIOS, LISTA_DOMINIOS, NIVELES, autoevaluacion, evaluados, nivelDomi
 import type { ObjetivoCobit } from '../lib/tipos'
 import { useAncla } from './comun'
 
-const FONDO_NIVEL = ['bg-n0 text-tinta', 'bg-n1 text-tinta', 'bg-n2 text-tinta', 'bg-n3 text-white', 'bg-n4 text-white', 'bg-n5 text-white']
+const FONDO_NIVEL = ['bg-n0 text-tinta', 'bg-n1 text-tinta', 'bg-n2 text-tinta', 'bg-n3 text-sobre-fuerte', 'bg-n4 text-sobre-fuerte', 'bg-n5 text-sobre-fuerte']
 const SECCIONES_AUTO = ['Estructuras de organización y gobierno', 'Apoyo ejecutivo y liderazgo', 'Planeación estratégica y operativa', 'Medición de la entrega de servicio', 'Organización de TI y gestión de riesgos']
 
 export default function Cobit() {
@@ -35,7 +35,7 @@ export default function Cobit() {
 
 function Cifra({ nombre, valor, nota, n }: { nombre: string; valor: string; nota: string; n: string }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-linea bg-papel p-5">
+    <div className="flex flex-col gap-1.5 rounded-tarjeta border border-linea bg-papel p-5">
       <div className="flex justify-between gap-2 text-[13px] font-medium"><span>{nombre}</span><span className="tnum text-xs font-normal text-tinta-3">{n}</span></div>
       <span className="cifra text-[38px] font-semibold leading-none">{valor}</span>
       <span className="text-xs text-tinta-2">{nota}</span>
@@ -47,7 +47,7 @@ function Celda({ c, elegir }: { c: ObjetivoCobit; elegir: () => void }) {
   return (
     <button type="button" onClick={elegir}
       title={`${c.codigo} ${c.nombre}${c.nivel == null ? ', sin nivel evaluado' : `, nivel ${c.nivel} ${NIVELES[c.nivel]}`}`}
-      className={`flex min-h-12 min-w-[68px] flex-col items-center justify-center rounded-lg px-1.5 text-[12px] font-semibold ${c.nivel == null ? 'sin-nivel border border-dashed border-tinta-3 text-tinta-2' : FONDO_NIVEL[c.nivel]} hover:ring-2 hover:ring-acento hover:ring-offset-1`}>
+      className={`flex min-h-12 min-w-[68px] flex-col items-center justify-center rounded-control px-1.5 text-[12px] font-semibold ${c.nivel == null ? 'sin-nivel border border-dashed border-tinta-3 text-tinta-2' : FONDO_NIVEL[c.nivel]} hover:ring-2 hover:ring-acento hover:ring-offset-1`}>
       {c.codigo}
       <span className="text-[10.5px] font-normal opacity-90">{c.nivel == null ? 's/e' : `${c.nivel === 1 ? '⚠ ' : ''}N${c.nivel}`} {c.etiqueta_evidencia}</span>
     </button>
@@ -240,7 +240,7 @@ function Cambios() {
                   <td className="max-w-md"><b>{p.regla}</b><span className="block text-xs text-tinta-2">{p.evidencia}</span></td>
                   <td><EtiquetaDato e={p.etiqueta} /></td>
                   <td className="text-[13px]">{p.recordatorios >= 2 ? `${p.suplente} (suplente)` : p.aprobador}{p.copia_cto && <span className="block text-xs text-tinta-2">Copia al CTO: el aprobador es dueño de las acciones</span>}</td>
-                  <td><Link to={`/aprobaciones/${p.id}`} className="inline-flex min-h-9 items-center whitespace-nowrap rounded-lg border border-linea px-3 text-[13px] font-medium text-tinta no-underline hover:border-tinta-3">Revisar y decidir</Link></td>
+                  <td><Link to={`/aprobaciones/${p.id}`} className="inline-flex min-h-9 items-center whitespace-nowrap rounded-control border border-linea px-3 text-[13px] font-medium text-tinta no-underline hover:border-tinta-3">Revisar y decidir</Link></td>
                 </tr>
               )
             })}
@@ -281,7 +281,7 @@ function Flujo() {
       contenido="Los 7 pasos · reglas de propuesta · aprobadores por dominio">
       <ol className="m-0 grid list-none grid-cols-2 gap-2 p-0 md:grid-cols-4 xl:grid-cols-7">
         {pasos.map(([t, d, humano], k) => (
-          <li key={t} className={`flex flex-col gap-1 rounded-xl border p-3 text-[12.5px] ${humano ? 'border-acento bg-acento-suave' : 'border-linea bg-papel'}`}>
+          <li key={t} className={`flex flex-col gap-1 rounded-tarjeta border p-3 text-[12.5px] ${humano ? 'border-acento bg-acento-suave' : 'border-linea bg-papel'}`}>
             <b className="text-[13px]">{k + 1}. {t}</b><span className="text-tinta-2">{d}</span>{humano && <span className="mt-auto text-xs font-semibold text-acento">Decisión humana</span>}
           </li>
         ))}

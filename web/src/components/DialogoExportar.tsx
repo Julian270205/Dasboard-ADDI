@@ -29,14 +29,14 @@ export default function DialogoExportar({ cerrar }: { cerrar: () => void }) {
     cerrar()
     navegar(`/exportar?p=${orden.join(',')}&nivel=${nivel}&vista=${v === D.cortes.hoy ? 'hoy' : v}`)
   }
-  const radio = (activo: boolean) => `flex cursor-pointer flex-col gap-0.5 rounded-lg border p-3 ${activo ? 'border-acento bg-acento-suave' : 'border-linea hover:border-tinta-3'}`
+  const radio = (activo: boolean) => `flex cursor-pointer flex-col gap-0.5 rounded-control border p-3 ${activo ? 'border-acento bg-acento-suave' : 'border-linea hover:border-tinta-3'}`
   return (
     <div className="no-imprimir fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 pt-20" role="dialog" aria-modal="true" aria-labelledby="titulo-exportar">
-      <button type="button" aria-label="Cerrar" onClick={cerrar} className="fixed inset-0 cursor-default bg-tinta/30" />
-      <div className="relative flex w-full max-w-lg flex-col gap-5 rounded-2xl bg-papel p-6 text-tinta shadow-[0_20px_48px_rgba(16,32,51,0.25)]">
+      <button type="button" aria-label="Cerrar" onClick={cerrar} className="fixed inset-0 cursor-default bg-black/40" />
+      <div className="relative flex w-full max-w-lg flex-col gap-5 rounded-tarjeta bg-papel p-6 text-tinta shadow-flotante">
         <div className="flex items-start justify-between gap-3">
           <h2 id="titulo-exportar" className="m-0 text-lg font-semibold">Exportar a PDF</h2>
-          <button type="button" onClick={cerrar} aria-label="Cerrar" className="flex size-9 items-center justify-center rounded-lg border border-linea hover:border-tinta-3">✕</button>
+          <button type="button" onClick={cerrar} aria-label="Cerrar" className="flex size-9 items-center justify-center rounded-control border border-linea hover:border-tinta-3">✕</button>
         </div>
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="mb-2 flex w-full items-center justify-between text-[13px] font-medium">
@@ -45,7 +45,7 @@ export default function DialogoExportar({ cerrar }: { cerrar: () => void }) {
           </legend>
           <div className="grid grid-cols-2 gap-1.5">
             {OPCIONES.map(([id, t], k) => (
-              <label key={id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13.5px] hover:bg-lienzo">
+              <label key={id} className="flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-[13.5px] hover:bg-lienzo">
                 <input ref={k === 0 ? primero : undefined} type="checkbox" checked={sel.includes(id)} onChange={() => alternar(id)} />{t}
               </label>
             ))}
@@ -64,8 +64,8 @@ export default function DialogoExportar({ cerrar }: { cerrar: () => void }) {
         </fieldset>
         <div className="flex items-center justify-end gap-2 border-t border-linea-2 pt-4">
           <span className="mr-auto text-xs text-tinta-3">{sel.length} {sel.length === 1 ? 'pestaña' : 'pestañas'}</span>
-          <button type="button" onClick={cerrar} className="min-h-10 rounded-lg px-3 text-[13px] text-tinta-2 hover:text-tinta">Cancelar</button>
-          <button type="button" disabled={!sel.length} onClick={generar} className="min-h-10 rounded-lg bg-acento px-4 text-[13px] font-semibold text-white hover:bg-[#244bb8] disabled:opacity-50">Generar PDF</button>
+          <button type="button" onClick={cerrar} className="min-h-10 rounded-control px-3 text-[13px] text-tinta-2 hover:text-tinta">Cancelar</button>
+          <button type="button" disabled={!sel.length} onClick={generar} className="min-h-10 rounded-control bg-acento px-4 text-[13px] font-semibold text-sobre-fuerte hover:bg-acento-fuerte disabled:opacity-50">Generar PDF</button>
         </div>
       </div>
     </div>

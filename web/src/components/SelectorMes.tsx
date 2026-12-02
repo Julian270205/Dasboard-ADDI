@@ -23,7 +23,7 @@ export function SelectorMes({ opciones, valor, cambiar, compacto = false, marca,
     const l = opciones.filter((o) => o.startsWith(na))
     cambiar(l.find((o) => o.slice(5) === m) ?? (na < a ? l[l.length - 1] : l[0]))
   }
-  const sel = compacto ? 'min-h-7 rounded-md border border-linea bg-papel px-1.5 text-[12.5px] text-tinta' : 'rounded-md border border-linea bg-papel px-2 py-1.5 text-sm'
+  const sel = compacto ? 'min-h-7 rounded-control border border-linea bg-papel px-1.5 text-[12.5px] text-tinta' : 'rounded-control border border-linea bg-papel px-2 py-1.5 text-sm'
   const nombre = (o: string) => `${mes(o, true).split(' ')[0]}${marca?.mes === o ? ` (${marca.texto})` : ''}`
   if (compacto) return (
     <span className="inline-flex items-center gap-1">

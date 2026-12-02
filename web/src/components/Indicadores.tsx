@@ -14,7 +14,7 @@ export function TarjetaIndicador({ id }: { id: string }) {
     : e?.semaforo === 'base' ? `Meta desde ${mes(i.inicio_compromiso)}` : `Meta ${num(e?.meta)}`
   return (
     <button type="button" onClick={() => abrirIndicador(id)}
-      className="group flex min-w-0 flex-col gap-2 rounded-xl border border-linea bg-papel p-4 text-left hover:border-tinta-3">
+      className="group flex min-w-0 flex-col gap-2 rounded-tarjeta border border-linea bg-papel p-4 text-left hover:border-tinta-3">
       <div className="flex items-start justify-between gap-2">
         <span className="text-[13px] font-medium leading-snug">{i.nombre}</span>
         <EtiquetaDato e={e?.etiqueta} />
@@ -67,7 +67,7 @@ export function FilaIndicador({ id }: { id: string }) {
   const i = IND[id]
   if (!i) return null
   return (
-    <button type="button" onClick={() => abrirIndicador(id)} className="flex min-h-9 w-full items-center gap-2 rounded-md px-1.5 text-left text-[13px] hover:bg-lienzo">
+    <button type="button" onClick={() => abrirIndicador(id)} className="flex min-h-9 w-full items-center gap-2 rounded-control px-1.5 text-left text-[13px] hover:bg-lienzo">
       <Semaforo s={i.estado?.semaforo} corto />
       <span className="line-clamp-2 min-w-0 flex-1 leading-snug">{i.nombre}</span>
       <span className="cifra font-semibold">{num(i.estado?.valor)}</span>

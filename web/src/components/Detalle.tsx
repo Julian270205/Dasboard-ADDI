@@ -50,14 +50,14 @@ export default function Detalle() {
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-labelledby="titulo-detalle">
-      <button type="button" aria-label="Cerrar detalle" onClick={cerrar} className="absolute inset-0 cursor-default bg-tinta/25" />
-      <aside className="panel-entra relative flex h-full w-full max-w-[600px] flex-col gap-5 overflow-y-auto bg-papel p-6 shadow-[-12px_0_32px_rgba(16,32,51,0.12)]">
+      <button type="button" aria-label="Cerrar detalle" onClick={cerrar} className="absolute inset-0 cursor-default bg-black/35" />
+      <aside className="panel-entra relative flex h-full w-full max-w-[600px] flex-col gap-5 overflow-y-auto bg-papel p-6 shadow-flotante">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-xs text-tinta-2">{i.elemento ? `Elemento #${i.elemento}` : 'Indicador del BSC'}{i.objetivo_bsc ? `, código ${i.id}` : ''} en la pestaña {i.pestana === 'Estrategia' ? 'Estrategia de TI' : i.pestana}</span>
             <h2 id="titulo-detalle" className="m-0 text-xl font-semibold leading-snug">{i.nombre}</h2>
           </div>
-          <button ref={cerrarRef} type="button" onClick={cerrar} aria-label="Cerrar detalle" className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-linea hover:border-tinta-3">✕</button>
+          <button ref={cerrarRef} type="button" onClick={cerrar} aria-label="Cerrar detalle" className="flex size-10 shrink-0 items-center justify-center rounded-control border border-linea hover:border-tinta-3">✕</button>
         </div>
 
         <div className="grid grid-cols-3 gap-4">
@@ -72,7 +72,7 @@ export default function Detalle() {
             <span className="mr-1 text-xs text-tinta-2">Ver a diciembre de:</span>
             {[null, ...anios].map((a) => (
               <button key={a ?? 'corte'} type="button" aria-pressed={anio === a} onClick={() => setAnio(a)}
-                className={`min-h-8 rounded-md border px-2.5 text-xs ${anio === a ? 'border-acento bg-acento text-white' : 'border-linea bg-papel hover:border-tinta-3'}`}>
+                className={`min-h-8 rounded-control border px-2.5 text-xs ${anio === a ? 'border-acento bg-acento text-sobre-fuerte' : 'border-linea bg-papel hover:border-tinta-3'}`}>
                 {a ?? 'Corte'}
               </button>
             ))}
@@ -98,7 +98,7 @@ export default function Detalle() {
             : i.umbral_rojo != null ? `Alerta si es ${i.sentido === 'Max' ? 'menor' : 'mayor'} que ${num(i.umbral_rojo)} ${i.unidad}.` : ''}
         </div>
 
-        <dl className="m-0 grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 rounded-xl bg-lienzo p-4 text-[13px]">
+        <dl className="m-0 grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 rounded-tarjeta bg-lienzo p-4 text-[13px]">
           <dt className="text-tinta-2">Qué mide</dt><dd className="m-0">{i.que_mide}</dd>
           <dt className="text-tinta-2">Cómo se calcula</dt><dd className="m-0">{i.formula}</dd>
           <dt className="text-tinta-2">Ancla</dt><dd className="m-0">{i.ancla}</dd>

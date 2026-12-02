@@ -7,7 +7,7 @@ import { PERSPECTIVAS, useTablero } from '../lib/tablero'
 import type { Accion } from '../lib/tipos'
 import { useAncla } from './comun'
 
-const FASE: Record<Accion['fase'], string> = { 'No iniciada': '#c9d1dc', 'En curso': '#2a78d6', Terminada: '#1e7d4f', 'Sin fechas': '#c9d1dc' }
+const FASE: Record<Accion['fase'], string> = { 'No iniciada': 'color-mix(in oklab, var(--color-gris) 45%, transparent)', 'En curso': 'var(--color-acento)', Terminada: 'var(--color-verde)', 'Sin fechas': 'color-mix(in oklab, var(--color-gris) 45%, transparent)' }
 
 export default function Estrategia() {
   useAncla()
@@ -37,7 +37,7 @@ function Mapa() {
       <div className="flex flex-col gap-3">
         {PERSPECTIVAS.filter((p) => !filtros.perspectiva || p === filtros.perspectiva).map((p, k) => (
           <div key={p} className="grid grid-cols-1 gap-3 md:grid-cols-[170px_1fr]">
-            <div className="flex items-center gap-3 rounded-xl border border-linea bg-papel px-4 py-3 text-[14px] font-semibold">
+            <div className="flex items-center gap-3 rounded-tarjeta border border-linea bg-papel px-4 py-3 text-[14px] font-semibold">
               <span className="cifra flex size-6 shrink-0 items-center justify-center rounded-full bg-acento-suave text-xs text-acento">{k + 1}</span>{p}
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-3">
@@ -45,7 +45,7 @@ function Mapa() {
                 const inds = D.indicadores.filter((i) => i.objetivo_bsc === o.codigo)
                 const acc = D.plan.filter((a) => a.objetivo_bsc === o.codigo)
                 return (
-                  <div key={o.codigo} className="flex flex-col gap-2 rounded-xl border border-linea bg-papel p-4">
+                  <div key={o.codigo} className="flex flex-col gap-2 rounded-tarjeta border border-linea bg-papel p-4">
                     <div className="flex items-baseline justify-between gap-2 text-xs text-tinta-2">
                       <span className="font-semibold text-tinta">{o.codigo}</span>
                       {o.contribuye_a && <span>contribuye a {o.contribuye_a.split(',').join(' y ')}</span>}
@@ -53,7 +53,7 @@ function Mapa() {
                     <p className="m-0 text-[13.5px] font-medium leading-snug">{o.nombre}</p>
                     <div className="flex flex-col">
                       {inds.map((i) => (
-                        <button key={i.id} type="button" onClick={() => abrirIndicador(i.id)} className="flex min-h-8 items-center gap-2 rounded-md px-1 text-left text-[12.5px] hover:bg-lienzo">
+                        <button key={i.id} type="button" onClick={() => abrirIndicador(i.id)} className="flex min-h-8 items-center gap-2 rounded-control px-1 text-left text-[12.5px] hover:bg-lienzo">
                           <Semaforo s={IND[i.id].estado?.semaforo} corto /><span className="flex-1">{i.nombre}</span>
                           <span className="text-tinta-3">{i.tipo === 'Leading' ? 'inductor' : 'resultado'}</span>
                         </button>
@@ -159,7 +159,7 @@ function Plan() {
       <Indicadores ids={['39', '40']} />
       <Tarjeta titulo="Línea de tiempo por ruta" descripcion="Barra = duración de la acción; relleno = avance al corte; línea vertical = corte del plan" etiqueta="Simulado" elementos="#41, #42">
         <div className="flex flex-wrap gap-4 text-xs text-tinta-2">
-          {fases.map(([f, n]) => <span key={f} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-4 rounded" style={{ background: FASE[f], outline: f === 'Sin fechas' ? '1px dashed #7a8798' : undefined }} />{f}: <b className="cifra text-tinta">{n}</b></span>)}
+          {fases.map(([f, n]) => <span key={f} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-4 rounded" style={{ background: FASE[f], outline: f === 'Sin fechas' ? '1px dashed var(--color-tinta-3)' : undefined }} />{f}: <b className="cifra text-tinta">{n}</b></span>)}
         </div>
         <div className="-mx-1 overflow-x-auto px-1">
           <div className="min-w-[860px]">
@@ -169,10 +169,10 @@ function Plan() {
                 <div className="mt-3 text-xs font-semibold text-tinta-2">{r}</div>
                 {D.plan.filter((a) => a.ruta === r).map((a) => (
                   <div key={a.codigo} className="grid grid-cols-[280px_1fr] items-center gap-0 py-1 text-[12.5px]">
-                    <button type="button" onClick={() => abrirDetalle('accion', a.codigo)} className="truncate pr-3 text-left hover:text-acento" title={`${a.accion} · ${a.responsable}${a.nueva ? ' · propuesta del equipo, por aprobar' : ''}`}><b>{a.codigo}</b>{a.nueva && <span className="mx-1 rounded border border-dashed border-acento px-1 text-[10px] text-acento">nueva</span>} {a.accion}</button>
-                    <div className="relative h-5 rounded bg-[repeating-linear-gradient(90deg,#f2f4f7_0,#f2f4f7_1px,transparent_1px,transparent_20%)]">
+                    <button type="button" onClick={() => abrirDetalle('accion', a.codigo)} className="truncate pr-3 text-left hover:text-acento" title={`${a.accion} · ${a.responsable}${a.nueva ? ' · propuesta del equipo, por aprobar' : ''}`}><b>{a.codigo}</b>{a.nueva && <span className="mx-1 rounded-control border border-dashed border-acento px-1 text-[10px] text-acento">nueva</span>} {a.accion}</button>
+                    <div className="relative h-5 rounded bg-[repeating-linear-gradient(90deg,var(--color-linea-2)_0,var(--color-linea-2)_1px,transparent_1px,transparent_20%)]">
                       {a.inicio && a.fin ? (
-                        <div title={`${a.fase}, avance ${num(a.avance, 0)} %, de ${mes(a.inicio)} a ${mes(a.fin)}`} className="absolute top-1 h-3 overflow-hidden rounded-full bg-linea"
+                        <div title={`${a.fase}, avance ${num(a.avance, 0)} %, de ${mes(a.inicio)} a ${mes(a.fin)}`} className="absolute top-1 h-3 overflow-hidden rounded-barra bg-linea"
                           style={{ left: `${pos(a.inicio)}%`, width: `${pos(a.fin) - pos(a.inicio) + 100 / meses}%` }}>
                           <div className="h-3" style={{ width: `${a.avance}%`, background: FASE[a.fase] }} />
                         </div>
@@ -230,8 +230,8 @@ function Riesgos() {
                 {[1, 2, 3].map((pr) => {
                   const s = pr * im, l = R.filter((r) => r.probabilidad === pr && r.impacto === im)
                   return (
-                    <div key={pr} className="flex min-h-16 flex-wrap content-center items-center justify-center gap-1 rounded-lg p-1"
-                      style={{ background: s >= 6 ? '#f7dcd8' : s >= 3 ? '#f6ead0' : '#dcefe4' }} title={`Probabilidad ${pr}, impacto ${im}: severidad ${s}`}>
+                    <div key={pr} className="flex min-h-16 flex-wrap content-center items-center justify-center gap-1 rounded-control p-1"
+                      style={{ background: s >= 6 ? 'var(--color-fuera-fondo)' : s >= 3 ? 'var(--color-riesgo-fondo)' : 'var(--color-ok-fondo)' }} title={`Probabilidad ${pr}, impacto ${im}: severidad ${s}`}>
                       {l.map((r) => <button type="button" key={r.id} title={r.riesgo} onClick={() => abrirDetalle('riesgo', r.id)} className="rounded bg-papel px-1.5 py-0.5 font-semibold hover:ring-1 hover:ring-acento">{r.id}</button>)}
                     </div>
                   )
@@ -251,9 +251,9 @@ function Riesgos() {
                 <td>{r.proceso}<span className="block text-xs text-tinta-2">{r.nivel_proceso != null ? `nivel ${r.nivel_proceso}` : 'sin nivel evaluado'}</span></td>
                 <td className="min-w-40">
                   <div className="flex flex-col gap-1">
-                    <div className="h-2 rounded-full bg-linea-2"><div className="h-2 rounded-full bg-tinta-3" style={{ width: `${(r.inherente / 9) * 100}%` }} /></div>
-                    <div className="relative h-2 rounded-full bg-linea-2">
-                      <div className={`h-2 rounded-full ${r.fuera_apetito ? 'bg-rojo' : 'bg-verde'}`} style={{ width: `${(r.residual / 9) * 100}%` }} />
+                    <div className="h-2 rounded-barra bg-linea-2"><div className="h-2 rounded-barra bg-tinta-3" style={{ width: `${(r.inherente / 9) * 100}%` }} /></div>
+                    <div className="relative h-2 rounded-barra bg-linea-2">
+                      <div className={`h-2 rounded-barra ${r.fuera_apetito ? 'bg-rojo' : 'bg-verde'}`} style={{ width: `${(r.residual / 9) * 100}%` }} />
                       <div className="absolute -top-1 h-4 w-0.5 bg-tinta" style={{ left: `${(r.severidad_max / 9) * 100}%` }} title={`Apetito: severidad máxima ${r.severidad_max}`} />
                     </div>
                     <span className="cifra text-xs text-tinta-2">{r.inherente} → {num(r.residual, 1)} (eficacia {num(r.eficacia * 100, 0)} %)</span>

@@ -4,9 +4,9 @@ import { useTablero } from '../lib/tablero'
 import type { Indicador } from '../lib/tipos'
 import { mesesEntre } from './SelectorMes'
 
-const EJE = { color: '#4a5a6e', fontSize: 11, fontFamily: 'IBM Plex Sans' }
+const EJE = { color: '#4a5a6e', fontSize: 11, fontFamily: 'Inter' }
 const REJILLA = { lineStyle: { color: '#eef1f5' } }
-const TOOLTIP = { backgroundColor: '#102033', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12, fontFamily: 'IBM Plex Sans' }, padding: [8, 10] }
+const TOOLTIP = { backgroundColor: '#102033', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12, fontFamily: 'Inter' }, padding: [8, 10] }
 
 // Paleta categórica validada (orden fijo, nunca cíclico): para series que no son estado.
 export const SERIES = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4']
@@ -91,7 +91,7 @@ export function Linea({ series, meta, rango, unidad = '', alto = 240, etiquetasF
     series: series.map((s, k) => ({
       type: 'line', name: s.nombre, data: s.puntos.map((p) => p[1]), showSymbol: false, symbolSize: 7, smooth: false,
       lineStyle: { width: 2, color: s.color, type: s.discontinua ? 'dashed' : 'solid' }, itemStyle: { color: s.color },
-      endLabel: etiquetasFinales ? { show: true, formatter: s.nombre, color: '#102033', fontSize: 11, fontFamily: 'IBM Plex Sans', fontWeight: 600 } : undefined,
+      endLabel: etiquetasFinales ? { show: true, formatter: s.nombre, color: '#102033', fontSize: 11, fontFamily: 'Inter', fontWeight: 600 } : undefined,
       markLine: k === 0 && meta != null ? { symbol: 'none', silent: true, lineStyle: { color: '#102033', type: 'dashed', width: 1 },
         label: { formatter: `Meta ${num(meta)}`, position: 'insideEndTop', color: '#102033', fontSize: 11 }, data: [{ yAxis: meta }] } : undefined,
       markArea: k === 0 && rango ? { silent: true, itemStyle: { color: 'rgba(30,125,79,0.08)' }, data: [[{ yAxis: rango[0] }, { yAxis: rango[1] }]] } : undefined,
@@ -108,7 +108,7 @@ export function Radar({ ejes, actual, objetivo }: { ejes: string[]; actual: numb
     legend: { bottom: 0, data: ['Nivel actual', 'Nivel objetivo'], icon: 'roundRect', itemWidth: 12, itemHeight: 4, textStyle: EJE },
     radar: {
       indicator: ejes.map((e, k) => ({ name: `${e}\n${num(actual[k], 2)}`, max: 5 })), radius: '64%', center: ['50%', '48%'], splitNumber: 5,
-      axisName: { color: '#102033', fontSize: 12, fontFamily: 'IBM Plex Sans', fontWeight: 600 },
+      axisName: { color: '#102033', fontSize: 12, fontFamily: 'Inter', fontWeight: 600 },
       splitLine: { lineStyle: { color: '#dde3ea' } }, splitArea: { show: false }, axisLine: { lineStyle: { color: '#dde3ea' } },
     },
     series: [{ type: 'radar', symbolSize: 6, data: [
@@ -234,23 +234,23 @@ export function Brechas({ filas, max, unidad = '', alSeleccionar }: {
     <div className="flex flex-col gap-1">
       {filas.map((f) => (
         <button key={f.nombre} type="button" disabled={!alSeleccionar} onClick={() => alSeleccionar?.(f.nombre)}
-          className="flex flex-col gap-1 rounded-md px-1.5 py-1 text-left enabled:hover:bg-lienzo disabled:cursor-default">
+          className="flex flex-col gap-1 rounded-control px-1.5 py-1 text-left enabled:hover:bg-lienzo disabled:cursor-default">
           <div className="flex items-baseline justify-between gap-2 text-[13px]">
             <span className="min-w-0 truncate">{f.nombre}{f.nota && <span className="ml-1 text-xs text-tinta-3">{f.nota}</span>}</span>
             <span className="tnum shrink-0 text-xs text-tinta-2">
               <b className="text-tinta">{num(f.actual, 2)}{unidad}</b>{f.actual !== f.base && <> (base {num(f.base, 2)})</>}{f.objetivo != null && <> · objetivo {num(f.objetivo, 2)}{unidad}</>}
             </span>
           </div>
-          <div role="img" aria-label={`${f.nombre}: ${num(f.actual, 2)}${unidad} de ${num(f.objetivo ?? max, 2)}`} className="relative h-2.5 rounded-full bg-linea-2">
-            <div className="absolute h-2.5 rounded-full bg-[#a9bfe6]" style={{ width: pct(f.actual) }} />
-            <div className="absolute h-2.5 rounded-full bg-acento" style={{ width: pct(f.base) }} />
+          <div role="img" aria-label={`${f.nombre}: ${num(f.actual, 2)}${unidad} de ${num(f.objetivo ?? max, 2)}`} className="relative h-2.5 rounded-barra bg-linea-2">
+            <div className="absolute h-2.5 rounded-barra bg-n2" style={{ width: pct(f.actual) }} />
+            <div className="absolute h-2.5 rounded-barra bg-acento" style={{ width: pct(f.base) }} />
             {f.objetivo != null && <div className="absolute -top-1 h-4.5 w-0.5 rounded bg-tinta" style={{ left: pct(f.objetivo) }} />}
           </div>
         </button>
       ))}
       <p className="m-0 mt-2 flex flex-wrap gap-x-4 text-xs text-tinta-2">
-        <span><span className="mr-1 inline-block h-2 w-3 rounded-sm bg-acento align-middle" />Línea base</span>
-        <span><span className="mr-1 inline-block h-2 w-3 rounded-sm bg-[#a9bfe6] align-middle" />Con las acciones terminadas al corte</span>
+        <span><span className="mr-1 inline-block h-2 w-3 rounded-barra bg-acento align-middle" />Línea base</span>
+        <span><span className="mr-1 inline-block h-2 w-3 rounded-barra bg-n2 align-middle" />Con las acciones terminadas al corte</span>
         <span><span className="mr-1 inline-block h-3 w-0.5 rounded bg-tinta align-middle" /> Objetivo</span>
         {alSeleccionar && <span className="no-imprimir">Haz clic en una fila para ver la brecha</span>}
       </p>

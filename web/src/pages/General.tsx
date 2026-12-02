@@ -150,7 +150,7 @@ function ParaTi() {
   const exportando = useExportando()
   if (exportando) return null
   if (clave === 'lector') return (
-    <div className="no-imprimir flex flex-col gap-2 rounded-xl border border-acento/30 bg-acento-suave px-5 py-4 text-[13.5px]">
+    <div className="no-imprimir flex flex-col gap-2 rounded-tarjeta border border-acento/30 bg-acento-suave px-5 py-4 text-[13.5px]">
       <b>Cómo leer este tablero</b>
       <ol className="m-0 grid gap-1.5 pl-5 md:grid-cols-3 md:gap-6">
         <li>Cada bloque muestra afuera solo lo crítico (rojo ■, en riesgo ▲, decisión ◆). <b>Ver a profundidad</b> despliega el resto.</li>
@@ -160,7 +160,7 @@ function ParaTi() {
     </div>
   )
   if (clave === 'admin') return (
-    <div className="no-imprimir flex flex-wrap items-center gap-3 rounded-xl border border-linea bg-papel px-5 py-3 text-[13.5px]">
+    <div className="no-imprimir flex flex-wrap items-center gap-3 rounded-tarjeta border border-linea bg-papel px-5 py-3 text-[13.5px]">
       <b>Para ti · {config.nombre}</b><span className="text-tinta-2">{config.enfoque}.</span>
       <Link to="/admin" className="font-medium text-acento">Ir a Administración</Link>
     </div>
@@ -177,7 +177,7 @@ function ParaTi() {
     { n: n1.length, t: 'procesos en nivel 1', a: '/cobit#atencion' },
   ]
   return (
-    <div className="no-imprimir flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-acento/30 bg-acento-suave px-5 py-3 text-[13.5px]">
+    <div className="no-imprimir flex flex-wrap items-center gap-x-5 gap-y-2 rounded-tarjeta border border-acento/30 bg-acento-suave px-5 py-3 text-[13.5px]">
       <span className="flex flex-col"><b>Para ti · {config.nombre}</b><span className="text-xs text-tinta-2">{config.enfoque}</span></span>
       {items.map((x) => (
         <Link key={x.t} to={x.a} className={`flex items-baseline gap-1.5 no-underline ${x.n ? 'text-tinta' : 'text-tinta-3'}`}>
@@ -221,7 +221,7 @@ function SemaforosBsc() {
                   {ESTADOS.filter((s) => s !== 'base' || c.base > 0).map((s) => <span key={s} className={SEMAFORO[s].color}><span aria-hidden="true">{SEMAFORO[s].forma}</span> {c[s]}<span className="sr-only"> {SEMAFORO[s].texto}</span></span>)}
                 </span>
               </div>
-              <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-linea-2" aria-hidden="true">
+              <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-barra bg-linea-2" aria-hidden="true">
                 {ESTADOS.filter((s) => c[s] > 0).map((s) => <div key={s} className={SEMAFORO[s].fondo} style={{ flex: c[s] }} />)}
               </div>
             </div>
@@ -286,16 +286,16 @@ function TarjetaGobierno({ plan }: { plan: Plan }) {
   return (
     <Tarjeta titulo="Gobierno de datos e IA" descripcion="Evaluaciones formales: DMMA (DAMA-DMBOK2) y gobernanza de IA" etiqueta="Estimado" elementos="#19 y #38"
       pie={<button type="button" onClick={() => navegar('/datos')} className="font-medium text-acento hover:underline">Abrir datos</button>}>
-      <button type="button" onClick={() => abrirIndicador('19')} className="flex flex-col gap-1.5 rounded-lg text-left hover:bg-lienzo">
+      <button type="button" onClick={() => abrirIndicador('19')} className="flex flex-col gap-1.5 rounded-control text-left hover:bg-lienzo">
         <span className="flex items-baseline justify-between gap-2 text-[13px]"><span>Madurez de datos (DMMA)</span>
           <span><b className="cifra text-lg">{num(E.dmma.al_corte, 2)}</b> <span className="text-xs text-tinta-2">meta {num(E.dmma.meta, 2)}{plan ? ` en ${mes(plan.dmmaFecha)}` : ''}</span></span></span>
         <Barra valor={E.dmma.al_corte} max={5} meta={E.dmma.meta} etiqueta={`DMMA ${num(E.dmma.al_corte, 2)} de 5, meta ${num(E.dmma.meta, 2)}`} />
         <span className="flex justify-between text-xs text-tinta-2"><span>Línea base {num(E.dmma.base, 2)} (28 nov 2026)</span><Semaforo s={IND['19']?.estado?.semaforo} /></span>
       </button>
-      <button type="button" onClick={() => abrirIndicador('38')} className="flex flex-col gap-1.5 rounded-lg border-t border-linea-2 pt-3 text-left hover:bg-lienzo">
+      <button type="button" onClick={() => abrirIndicador('38')} className="flex flex-col gap-1.5 rounded-control border-t border-linea-2 pt-3 text-left hover:bg-lienzo">
         <span className="flex items-baseline justify-between gap-2 text-[13px]"><span>Gobernanza de IA</span>
           <span><b className="cifra text-lg">{num(E.ia.al_corte, 2)}</b> <span className="text-xs text-tinta-2">{franjaIA(E.ia.al_corte)}, {num(20 * E.ia.al_corte, 1)} %</span></span></span>
-        <Barra valor={E.ia.al_corte} max={5} meta={3.05} color="bg-[#4a70c8]" etiqueta={`Gobernanza de IA ${num(E.ia.al_corte, 2)} de 5`} />
+        <Barra valor={E.ia.al_corte} max={5} meta={3.05} color="bg-n3" etiqueta={`Gobernanza de IA ${num(E.ia.al_corte, 2)} de 5`} />
         <span className="flex justify-between text-xs text-tinta-2"><span>Intermedio desde 2,05 · Avanzado desde 3,05</span><Semaforo s={IND['38']?.estado?.semaforo} /></span>
       </button>
     </Tarjeta>
@@ -314,7 +314,7 @@ function TarjetaRiesgos() {
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-[13px]">
         {[...fuera].sort((a, b) => b.residual - a.residual).slice(0, 4).map((r) => (
           <li key={r.id} className="flex items-start gap-2">
-            <button type="button" onClick={() => abrirDetalle('riesgo', r.id)} className="flex min-w-0 flex-1 items-start gap-2 rounded-md py-1 text-left hover:bg-lienzo">
+            <button type="button" onClick={() => abrirDetalle('riesgo', r.id)} className="flex min-w-0 flex-1 items-start gap-2 rounded-control py-1 text-left hover:bg-lienzo">
               <span className="tnum w-8 shrink-0 font-semibold">{r.id}</span><span className="min-w-0 flex-1 leading-snug">{r.riesgo}</span>
               <span className="tnum shrink-0 text-xs text-tinta-2">{num(r.residual, 1)}/{r.severidad_max}</span>
             </button>
@@ -336,7 +336,7 @@ function TarjetaPlan() {
       pie={<button type="button" onClick={() => navegar('/estrategia#plan')} className="font-medium text-acento hover:underline">Abrir el plan</button>}>
       <div className="grid grid-cols-4 gap-2 text-center">
         {(['Terminada', 'En curso', 'No iniciada', 'Sin fechas'] as const).map((f) => (
-          <div key={f} className="rounded-lg bg-lienzo px-1 py-2"><b className="cifra block text-[24px] leading-none">{fases(f)}</b><span className="text-xs text-tinta-2">{f === 'No iniciada' ? 'Por iniciar' : f === 'Terminada' ? 'Terminadas' : f}</span></div>
+          <div key={f} className="rounded-control bg-lienzo px-1 py-2"><b className="cifra block text-[24px] leading-none">{fases(f)}</b><span className="text-xs text-tinta-2">{f === 'No iniciada' ? 'Por iniciar' : f === 'Terminada' ? 'Terminadas' : f}</span></div>
         ))}
       </div>
       <p className="m-0 text-[13px] text-tinta-2">{nuevas.length} acciones son de la propuesta del equipo (por aprobar): {nuevas.map((a) => a.codigo).join(', ')}. Con ellas, DMMA, COBIT e IA llegan a sus metas en fecha.</p>

@@ -105,7 +105,7 @@ export function Datos() {
               <tr key={x.iniciativa + x.accion} onClick={() => abrirDetalle('accion', x.accion)} className="cursor-pointer hover:bg-lienzo">
                 <td className="tnum whitespace-nowrap">{mes(x.fin)}</td>
                 <td><b>{x.iniciativa}</b></td>
-                <td className="max-w-xs"><b>{x.accion}</b>{x.nueva && <span className="mx-1 rounded border border-dashed border-acento px-1 text-[10px] text-acento">nueva</span>} <span className="text-tinta-2">{x.nombre}</span></td>
+                <td className="max-w-xs"><b>{x.accion}</b>{x.nueva && <span className="mx-1 rounded-control border border-dashed border-acento px-1 text-[10px] text-acento">nueva</span>} <span className="text-tinta-2">{x.nombre}</span></td>
                 <td className="text-xs">{x.criterios}</td>
                 <td className="cifra">+{num(x.ganancia, 3)}</td>
                 <td>{x.terminada ? <span className="text-verde">● Terminada</span> : <span className="text-tinta-2">○ Pendiente</span>}</td>

@@ -1,38 +1,145 @@
 @import "tailwindcss";
 
+/* Modo oscuro por clase en <html> (lib/tema.ts), no directamente por la preferencia del sistema */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
-  Sistema visual del tablero: claro y sobrio
-  - Encabezado blanco con una línea gris; el azul medio (#2e5bda) marca lo que se puede tocar y la pestaña activa.
-  - Lienzo gris muy claro y tarjetas blancas: el contenido respira y los semáforos son lo único saturado.
+  Sistema visual del tablero: paleta de Addi en tonos pastel, en modo claro y oscuro
+  - Barra superior recta en papel con borde inferior; el azul Addi (acento) marca lo que se puede tocar y la pestaña activa.
+  - Lienzo gris muy claro (u oscuro) y tarjetas en papel: el contenido respira y los semáforos son lo único saturado.
   - Semáforo reservado para estado (verde, ámbar, rojo, gris), siempre con forma: ● ▲ ■ ○.
-  - IBM Plex Sans para texto; Plex Sans Condensed para cifras grandes y la barra.
+  - Inter para texto; Outfit para títulos y cifras.
+  - Los valores viven en :root (claro) y html.dark (oscuro); @theme los expone con los mismos nombres de siempre
+    (bg-papel, text-tinta, bg-n3…), así que las clases existentes cambian solas con el tema.
+  - El oscuro solo aplica en pantalla: la impresión y la exportación a PDF salen siempre en claro.
+  - Contraste: todo texto ≥ 4,5:1 en los dos modos. Para eso, en claro, tinta-3, acento, gris y n3 van un tono más
+    oscuros que la referencia (#7A7F8C, #0068FF, #8A94A3 y #4F86E8 no llegaban a 4,5:1 sobre lienzo o con texto blanco).
 */
+:root {
+  --lienzo: #F5F6F8;
+  --papel: #FFFFFF;
+  --linea: #E4E7EC;
+  --linea-2: #EEF1F5;
+  --tinta: #141415;
+  --tinta-2: #5B5F6B;
+  --tinta-3: #6A6F7C;
+  --acento: #0062F0;
+  --acento-fuerte: #0052CC;
+  --acento-suave: #E6EFFF;
+  --verde: #1F7A4D;
+  --ambar: #8A5A00;
+  --rojo: #B3261E;
+  --gris: #687180;
+  /* Texto sobre un relleno fuerte (acento, verde, tinta, n3 a n5): blanco en claro, casi negro en oscuro */
+  --sobre-fuerte: #FFFFFF;
+  /* Niveles de capacidad COBIT 0 a 5: una sola tinta, de claro a oscuro (secuencial); texto blanco desde n3 */
+  --n0: #F1F4F9;
+  --n1: #DCE7FB;
+  --n2: #AFC8F4;
+  --n3: #3A73DB;
+  --n4: #1F5FD0;
+  --n5: #0B3F99;
+  --durazno: #FF7A45;
+  --sobre-durazno: #141415;
+  --turno: #FFE7DA;
+  --turno-tinta: #8A3A12;
+  --ok-fondo: #DDF5E8;
+  --riesgo-fondo: #FFF1D1;
+  --fuera-fondo: #FDE2DF;
+  /* Gráficas (components/Graficas.tsx lee estas variables) */
+  --serie-1: #0068FF;
+  --serie-2: #FF7A45;
+  --serie-3: #1BAF7A;
+  --serie-4: #E39A00;
+  --serie-5: #E87BA4;
+  --banda-opacidad: 0.14;
+  --sombra: rgba(20, 20, 21, 0.14);
+  color-scheme: light;
+}
+
+@media screen {
+  html.dark {
+    --lienzo: #0F1014;
+    --papel: #18191F;
+    --linea: #2A2C35;
+    --linea-2: #22242C;
+    --tinta: #F2F3F7;
+    --tinta-2: #A6A9B6;
+    --tinta-3: #7E8291;
+    --acento: #5C9BFF;
+    --acento-fuerte: #8DB8FF;
+    --acento-suave: #1C2B4A;
+    --verde: #8FE0B5;
+    --ambar: #F7CF85;
+    --rojo: #F7A9A1;
+    --gris: #8A90A0;
+    --sobre-fuerte: #0F1014;
+    --n0: #1E2129;
+    --n1: #22314D;
+    --n2: #2D4875;
+    --n3: #5C8FE6;
+    --n4: #8DB8FF;
+    --n5: #C9DCFF;
+    --durazno: #FFB494;
+    --sobre-durazno: #0F1014;
+    --turno: #3A2620;
+    --turno-tinta: #FFC9AE;
+    --ok-fondo: #18352A;
+    --riesgo-fondo: #3A321C;
+    --fuera-fondo: #3D2224;
+    --serie-1: #8DB8FF;
+    --serie-2: #FFB494;
+    --serie-3: #7FD6A8;
+    --serie-4: #F7CF85;
+    --serie-5: #F4A9C8;
+    --banda-opacidad: 0.2;
+    --sombra: rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
+  }
+}
+
 @theme {
-  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
-  --font-cifra: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-cifra: "Outfit", "Inter", system-ui, sans-serif;
 
-  --color-tinta: #102033;
-  --color-tinta-2: #4a5a6e;
-  --color-tinta-3: #7a8798;
-  --color-lienzo: #f2f4f7;
-  --color-papel: #ffffff;
-  --color-linea: #dde3ea;
-  --color-linea-2: #eef1f5;
-  --color-acento: #2e5bda;
-  --color-acento-suave: #e8eefc;
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+  --color-lienzo: var(--lienzo);
+  --color-papel: var(--papel);
+  --color-linea: var(--linea);
+  --color-linea-2: var(--linea-2);
+  --color-acento: var(--acento);
+  --color-acento-fuerte: var(--acento-fuerte);
+  --color-acento-suave: var(--acento-suave);
 
-  --color-verde: #1e7d4f;
-  --color-ambar: #b7791f;
-  --color-rojo: #c23b2e;
-  --color-gris: #8a94a3;
+  --color-verde: var(--verde);
+  --color-ambar: var(--ambar);
+  --color-rojo: var(--rojo);
+  --color-gris: var(--gris);
+  --color-sobre-fuerte: var(--sobre-fuerte);
 
-  /* Niveles de capacidad COBIT 0 a 5: una sola tinta, de claro a oscuro (secuencial) */
-  --color-n0: #eef2f8;
-  --color-n1: #d6e0f2;
-  --color-n2: #a9bfe6;
-  --color-n3: #4a70c8;
-  --color-n4: #2d52ad;
-  --color-n5: #1b3a87;
+  --color-n0: var(--n0);
+  --color-n1: var(--n1);
+  --color-n2: var(--n2);
+  --color-n3: var(--n3);
+  --color-n4: var(--n4);
+  --color-n5: var(--n5);
+
+  --color-durazno: var(--durazno);
+  --color-sobre-durazno: var(--sobre-durazno);
+  --color-turno: var(--turno);
+  --color-turno-tinta: var(--turno-tinta);
+  --color-ok-fondo: var(--ok-fondo);
+  --color-riesgo-fondo: var(--riesgo-fondo);
+  --color-fuera-fondo: var(--fuera-fondo);
+
+  /* Radios: menos redondeado. Tarjetas 10px, botones y chips 6px, barras 3px */
+  --radius-tarjeta: 10px;
+  --radius-control: 6px;
+  --radius-barra: 3px;
+
+  --shadow-flotante: 0 12px 32px var(--sombra);
 }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -45,6 +152,7 @@ body {
   line-height: 1.5;
   font-feature-settings: "tnum" 0;
 }
+h1, h2, h3 { font-family: var(--font-cifra); }
 .cifra { font-family: var(--font-cifra); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .tnum { font-variant-numeric: tabular-nums; }
 
@@ -56,7 +164,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .panel-entra { animation: none; } }
 
 /* Sin nivel evaluado: rayado, para que no dependa del color */
-.sin-nivel { background: repeating-linear-gradient(45deg, #f4f6f9 0 5px, #ffffff 5px 10px); }
+.sin-nivel { background: repeating-linear-gradient(45deg, var(--color-linea-2) 0 5px, var(--color-papel) 5px 10px); }
 
 /* Impresión y exportación: sin barras fijas ni paneles, fondo blanco, sin cortar tarjetas a la mitad */
 @media print {
