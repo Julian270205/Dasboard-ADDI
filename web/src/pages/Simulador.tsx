@@ -42,11 +42,11 @@ export default function Simulador() {
     <Seccion titulo="Simulador: trayectoria hacia las metas"
       descripcion={<>Las metas salen de las evaluaciones formales y son logrables con el plan completo. El simulador corre futuros con semilla fija desde {mes(sim.mes0)} con
         supuestos calibrados con <code>plan_seguimiento</code>. Mueve los supuestos solo para una prueba de estrés.</>}
-      acciones={<span className="rounded-full border border-linea px-3 py-1 text-xs text-tinta-2">Semilla {sim.semilla}</span>}>
+      acciones={<span className="rounded-control border border-linea px-3 py-1 text-xs text-tinta-2">Semilla {sim.semilla}</span>}>
       <div role="tablist" aria-label="Qué quieres ver" className="flex flex-wrap gap-2">
         {MODOS.map((m) => (
           <button key={m.id} role="tab" aria-selected={modo === m.id} onClick={() => setModo(m.id)}
-            className={`rounded-lg border px-3.5 py-2 text-sm ${modo === m.id ? 'border-acento bg-acento text-white' : 'border-linea bg-papel text-tinta hover:border-acento'}`}>
+            className={`rounded-control border px-3.5 py-2 text-sm ${modo === m.id ? 'border-acento bg-acento text-sobre-fuerte' : 'border-linea bg-papel text-tinta hover:border-acento'}`}>
             {m.etiqueta}
           </button>
         ))}
@@ -67,8 +67,8 @@ function ModoMonteCarlo({ sim, modo }: { sim: TSim; modo: Modo }) {
   const sens = useMemo(() => sensibilidad(sim, modo, s, k).slice(0, 8), [sim, modo, s, k])
   const u = UMBRAL[modo]
   const refs: Referencia[] = [
-    { valor: r.meta, texto: `${modo === 'ia' ? 'Intermedio' : 'Meta'} ${fmtModo(modo, r.meta)} · ${mes(r.fechaMeta)}`, color: '#1e7d4f' },
-    { valor: u.valor, texto: u.texto, color: '#b7791f', tipo: 'dotted' },
+    { valor: r.meta, texto: `${modo === 'ia' ? 'Intermedio' : 'Meta'} ${fmtModo(modo, r.meta)} · ${mes(r.fechaMeta)}`, color: 'var(--color-verde)' },
+    { valor: u.valor, texto: u.texto, color: 'var(--color-ambar)', tipo: 'dotted' },
   ]
   const tray = modo === 'dmma' ? sim.trayectorias['19'] : modo === 'ia' ? sim.trayectorias['38'] : undefined
   const escala = modo === 'ia' ? 20 : 1
@@ -113,8 +113,8 @@ function ModoMonteCarlo({ sim, modo }: { sim: TSim; modo: Modo }) {
               const ml = /Machine Learning/.test(a.responsable)
               return (
                 <tr key={a.codigo} onClick={() => abrirDetalle('accion', a.codigo)} className="cursor-pointer hover:bg-lienzo">
-                  <td><b>{a.codigo}</b> {a.accion}{a.nueva && <span className="ml-1 rounded border border-dashed border-acento px-1 text-[10px] text-acento">propuesta</span>}</td>
-                  <td className={ml ? 'font-semibold text-[#8a5a12]' : ''}>{a.responsable}</td>
+                  <td><b>{a.codigo}</b> {a.accion}{a.nueva && <span className="ml-1 rounded-control border border-dashed border-acento px-1 text-[10px] text-acento">propuesta</span>}</td>
+                  <td className={ml ? 'font-semibold text-ambar' : ''}>{a.responsable}</td>
                   <td className="tnum whitespace-nowrap">{mes(a.fin)}{ml && s.atrasoMl ? <span className="text-rojo"> +{s.atrasoMl} m</span> : null}</td>
                   <td className="text-tinta-2">{qs.length ? qs.join(', ') : '—'}</td>
                 </tr>
@@ -169,7 +169,7 @@ function ModoMonteCarlo({ sim, modo }: { sim: TSim; modo: Modo }) {
 
 function Kpi({ titulo, valor, nota }: { titulo: string; valor: string; nota?: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-linea bg-papel p-4">
+    <div className="flex flex-col gap-1 rounded-tarjeta border border-linea bg-papel p-4">
       <span className="text-xs text-tinta-2">{titulo}</span>
       <b className="tnum text-2xl">{valor}</b>
       {nota && <span className="text-xs text-tinta-3">{nota}</span>}
@@ -209,7 +209,7 @@ function ModoPronostico() {
                     <td><b>#{i.id}</b> {i.nombre}</td>
                     <td className="tnum whitespace-nowrap">{num(i.estado?.valor)} <Semaforo s={i.estado?.semaforo} corto /></td>
                     <td className="tnum whitespace-nowrap">{num(u[2])} <span className="text-tinta-3">({num(u[1])}–{num(u[3])})</span></td>
-                    <td className={`tnum ${(p.prob_rojo_3m ?? 0) >= 0.5 ? 'font-semibold text-[#c23b2e]' : ''}`}>{pct(p.prob_rojo_3m)}</td>
+                    <td className={`tnum ${(p.prob_rojo_3m ?? 0) >= 0.5 ? 'font-semibold text-rojo' : ''}`}>{pct(p.prob_rojo_3m)}</td>
                     <td className="text-xs">{METODO[p.metodo]}{p.mase != null && <span className="text-tinta-3"> · MASE {num(p.mase, 2)}</span>}</td>
                   </tr>
                 )
