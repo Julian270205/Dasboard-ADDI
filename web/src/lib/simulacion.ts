@@ -1,19 +1,22 @@
-// Simulador de brechas (DMMA y COBIT): Monte Carlo con semilla fija que corre en el navegador.
+// Simulador de brechas (DMMA, COBIT e IA): Monte Carlo con semilla fija que corre en el navegador.
 // Los insumos salen de GET /simulador (addi.api_simulador): criterios y procesos, con las acciones del plan que los mueven
 // y el mes de fin de cada acción en el calendario maestro (mes 0 = corte operativo inicial, nov 2026).
 //
 // Regla: una acción cierra en round(mes_fin × e^(σ·z)) con probabilidad p; si no, no cierra en el horizonte.
 //   DMMA  un criterio sube a su objetivo en la evaluación trimestral en que ya cerró alguna de sus acciones.
 //   COBIT un proceso sube un nivel por cada acción ligada que cerró, con tope en su nivel objetivo.
+//   IA    cada pregunta de la evaluación de 29 sube un escalón (0 → 25 → 50 → 100 %) en la evaluación trimestral en que
+//         ya cerró alguna de sus acciones (plan de gobierno de IA del documento, GIA-01 a GIA-16, y S-07). Escala en %.
 
 import type { Simulador } from './tipos'
 
-export type Modo = 'dmma' | 'cobit'
+export type Modo = 'dmma' | 'cobit' | 'ia'
 
 export interface Supuestos {
   probTermina: number      // 0 a 1
   variabilidad: number     // σ del retraso (log)
   nuevas: boolean          // incluir las acciones de la propuesta (por aprobar)
+  atrasoMl?: number        // prueba de estrés: meses de atraso de las acciones a cargo del líder de Machine Learning
   n?: number               // futuros simulados
 }
 
@@ -69,7 +72,23 @@ interface Modelo {
   valor: (cierre: Map<string, number>, k: number) => number
 }
 
+const ESCALON = (v: number) => (v === 0 ? 25 : v === 25 ? 50 : 100)
+
 function modelo(sim: Simulador, modo: Modo): Modelo {
+  if (modo === 'ia') {
+    const Q = sim.ia.preguntas
+    const base = Q.reduce((s, q) => s + q.valor, 0) / Q.length
+    return {
+      base, meta: sim.ia.intermedio, fechaMeta: sim.ia.fecha_meta,
+      acciones: [...new Set(Q.flatMap((q) => q.acciones ?? []))],
+      valor: (cierre, k) => {
+        const t = trimestre(sim.mes0, k)
+        let s = 0
+        for (const q of Q) s += k > 0 && (q.acciones ?? []).some((a) => (cierre.get(a) ?? Infinity) <= t) ? ESCALON(q.valor) : q.valor
+        return s / Q.length
+      },
+    }
+  }
   if (modo === 'dmma') {
     const crit = sim.dmma.criterios
     return {
@@ -108,7 +127,8 @@ function cierres(sim: Simulador, acciones: string[], s: Supuestos, r: ReturnType
     const a = fin.get(c)
     const z = r.normal(), u = r.u()                       // siempre se consumen los dos: misma semilla, mismos futuros
     if (!a || (a.nueva && !s.nuevas) || u >= s.probTermina) { out.set(c, Infinity); continue }
-    out.set(c, Math.max(0, Math.round(a.mes_fin * Math.exp(s.variabilidad * z))))
+    const atraso = s.atrasoMl && /Machine Learning/.test(a.responsable) ? s.atrasoMl : 0
+    out.set(c, Math.max(0, Math.round(a.mes_fin * Math.exp(s.variabilidad * z))) + atraso)
   }
   return out
 }
@@ -118,7 +138,7 @@ export function simular(sim: Simulador, modo: Modo, s: Supuestos): Resultado {
   const H = mesesEntre(sim.mes0, sim.fin_horizonte)
   const meses = Array.from({ length: H + 1 }, (_, k) => sumarMeses(sim.mes0, k))
   const muestras = meses.map(() => new Float64Array(N))
-  const r = rng(sim.semilla + (modo === 'dmma' ? 0 : 1))
+  const r = rng(sim.semilla + (modo === 'dmma' ? 0 : modo === 'cobit' ? 1 : 2))
   for (let i = 0; i < N; i++) {
     const c = cierres(sim, M.acciones, s, r)
     for (let k = 0; k <= H; k++) muestras[k][i] = M.valor(c, k)

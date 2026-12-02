@@ -186,10 +186,17 @@ def generar():
     serie("33", lambda m: max(0, p["33"]["base"] + (p["33"]["extra_psi"] if S["32"][m] > 0.10 else 0) + p["33"]["sigma"] * z("33", m)))
     serie("34", lambda m: clamp(p["34"]["base"] - (p["34"]["caida_psi"] if S["32"][m] > 0.25 else 0) + p["34"]["sigma"] * z("34", m), 0, 1))
     q = p["35"]
-    serie("35", lambda m: clamp(q["base"] + q["ritmo"] * meses_activa("S-06", m) + q["sigma"] * z("35", m), 0, q["techo"]))
+    serie("35", lambda m: clamp(q["base"] + q["ritmo"] * meses_activa("GIA-05", m) + q["sigma"] * z("35", m), 0, q["techo"]))
     estres_ia = lambda m: 3 if P["escenarios_estres"]["chatbot_manipulado"] and m == date(2027, 5, 1) else 0
     serie("36", lambda m: round(p["36"]["base"] * V[m] * (1 + p["36"]["sigma"] * z("36", m))) + estres_ia(m))
     serie("38", lambda m: round(eval_trimestral(ia, m), 4))
+    gia = [c for c in TODAS if c.startswith("GIA-") and c != "GIA-16"]
+    def aia(m):                     # se mide solo cuando la instancia repite la evaluación (GIA-14)
+        t = trimestre(m)
+        if not termino("GIA-14", t):
+            return 25.0
+        return round(25 + 60 * sum(termino(c, t) for c in gia) / len(gia), 1)
+    serie("AIA", aia)
     serie("PI2.1", lambda m: clamp(hitos(m, [(ym("2026-12"), 0), (ym("2027-12"), 20), (ym("2028-12"), 80), (ym("2029-12"), 100)])
                                    + (2 * z("PI2.1", m) if ym("2027-01") <= m < ym("2029-12") else 0), 0, 100))
     # --- I. Operación
@@ -425,8 +432,7 @@ def sql_base():
         metas = [mt for mt in metas if mt[0] != ind]
         anual = lambda y: [r[2] for r in filas_t if r[1] <= date(y, 12, 1)][-1]
         metas += [(ind, y, anual(y), "Evaluación formal (línea base)" if y == 2026 else "Trayectoria del plan · " + C.PROPUESTA) for y in range(2026, 2030)]
-        metas += [(ind, 2030, {"19": anual(2030), "38": 3.05}[ind], "Meta del documento (IA: Avanzado 61 %, requiere acciones 2029–2030 por definir)" if ind == "38"
-                   else "Trayectoria del plan · " + C.PROPUESTA)]
+        metas += [(ind, 2030, anual(2030), "Trayectoria del plan · " + ("plan de gobierno de IA del documento y GIA-16" if ind == "38" else C.PROPUESTA))]
     o.append(insert("metas", ["indicador_id", "anio", "meta", "origen"], metas))
     o.append(insert("metas_trayectoria", ["indicador_id", "desde", "meta", "origen"], tray))
     fecha = lambda s: ym(s) if s else None

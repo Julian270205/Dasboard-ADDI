@@ -77,8 +77,11 @@ def test_tablero_exige_sesion(datos):
 
 def test_tablero_trae_el_json_de_julian(datos):
     d = entrar("lector@test.co").get("/api/v1/tablero").json()
-    # 58 indicadores (sin las series auxiliares 19a-d y 38a-d, con 6 de gobierno de datos), 22 acciones del BSC + 9 de la propuesta
-    assert len(d["indicadores"]) == 58 and len(d["plan"]) == 31 and len(d["riesgos"]) == 11
+    # 59 indicadores (con 6 de gobierno de datos y la mitigación de la evaluación de impacto). Plan: 21 acciones del BSC
+    # (S-06 la reemplaza el plan de gobierno de IA), 15 GIA del documento de IA y 10 de la propuesta (incluye GIA-16)
+    assert len(d["indicadores"]) == 59 and len(d["plan"]) == 46 and len(d["riesgos"]) == 11
+    codigos = {a["codigo"] for a in d["plan"]}
+    assert "S-06" not in codigos and {f"GIA-{n:02d}" for n in range(1, 17)} <= codigos
     assert d["config"]["corte_operativo"] == "2026-11-01"
     assert d["evaluaciones"]["dmma"]["base"] == 1.565 and d["evaluaciones"]["ia"]["preguntas"] == 29
 
@@ -93,6 +96,15 @@ def test_una_sola_fecha_por_vista(datos):
         assert periodos == {corte}
         assert all(a["corte"] == corte for a in d["alertas"])
     assert c.get("/api/v1/tablero?vista=otra").status_code == 422
+
+
+def test_simulador_modo_ia(datos):
+    """El modo IA trae las 29 preguntas y las acciones GIA que mueven cada una; GIA-16 (aviso) es propuesta."""
+    s = entrar("lector@test.co").get("/api/v1/simulador").json()
+    assert len(s["ia"]["preguntas"]) == 29 and s["ia"]["intermedio"] == 41 and s["ia"]["avanzado"] == 61
+    mueven = {a for q in s["ia"]["preguntas"] for a in (q["acciones"] or [])}
+    assert {"GIA-01", "GIA-14", "GIA-16", "S-07"} <= mueven
+    assert next(a for a in s["acciones"] if a["codigo"] == "GIA-16")["nueva"]
 
 
 def test_corte_por_mes_hasta_2030(datos):

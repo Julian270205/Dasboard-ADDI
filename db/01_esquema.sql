@@ -156,7 +156,7 @@ CREATE TABLE metas_trayectoria (
 );
 
 CREATE TABLE iniciativas_plan (
-    codigo        VARCHAR(5) PRIMARY KEY,
+    codigo        VARCHAR(8) PRIMARY KEY,
     accion        TEXT NOT NULL,
     ruta          VARCHAR(30) NOT NULL,
     objetivo_bsc  VARCHAR(4) REFERENCES objetivos_bsc,
@@ -192,7 +192,7 @@ CREATE TABLE criterio_iniciativa (
     instrumento     VARCHAR(10) NOT NULL,
     criterio        VARCHAR(8)  NOT NULL,
     iniciativa_eval VARCHAR(10),                   -- iniciativa de la hoja de ruta DMMA (DG-01...) o «Métricas» para los huérfanos
-    accion          VARCHAR(5)  NOT NULL REFERENCES iniciativas_plan,
+    accion          VARCHAR(8)  NOT NULL REFERENCES iniciativas_plan,
     PRIMARY KEY (instrumento, criterio, accion),
     FOREIGN KEY (instrumento, criterio) REFERENCES evaluaciones
 );
@@ -223,7 +223,7 @@ CREATE TABLE vinculos_objetivo (                 -- conecta cada objetivo COBIT 
     id           SERIAL PRIMARY KEY,
     objetivo     CHAR(5) NOT NULL REFERENCES objetivos_cobit,
     indicador_id VARCHAR(8) REFERENCES indicadores,
-    accion       VARCHAR(5) REFERENCES iniciativas_plan,
+    accion       VARCHAR(8) REFERENCES iniciativas_plan,
     riesgo_id    VARCHAR(4) REFERENCES riesgos,
     CHECK (num_nonnulls(indicador_id, accion, riesgo_id) = 1)
 );
@@ -255,7 +255,7 @@ CREATE TABLE mediciones (
 );
 
 CREATE TABLE plan_seguimiento (                  -- avance y gasto por acción y mes (reloj del plan)
-    codigo      VARCHAR(5) NOT NULL REFERENCES iniciativas_plan,
+    codigo      VARCHAR(8) NOT NULL REFERENCES iniciativas_plan,
     periodo     DATE       NOT NULL,
     avance      NUMERIC    NOT NULL CHECK (avance BETWEEN 0 AND 100),   -- % de avance físico
     gasto_plan  NUMERIC    NOT NULL,             -- % del presupuesto de la acción, acumulado

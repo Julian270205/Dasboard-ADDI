@@ -104,6 +104,11 @@ def crear_usuarios_demo() -> None:
         u, clave = _crear(db, "Lector de la demo", "lector@addi.demo", ["lector"], cargo="Profesor / jurado")
         if clave:
             creados.append(("lector@addi.demo", clave))
+        # CRO: dueño del scoring y presidente de la instancia de gobierno del scoring (documento de gobierno de IA).
+        # Esa instancia decide sobre modelos y reglas de corte, no sobre niveles COBIT: entra como lector, sin dominio.
+        u, clave = _crear(db, "Chief Risk Officer (demo)", "cro@addi.demo", ["lector"], cargo="Chief Risk Officer")
+        if clave:
+            creados.append(("cro@addi.demo", clave))
         cto = personas["EDM"]
         for dom, persona in personas.items():
             a = db.get(Aprobador, dom) or Aprobador(dominio=dom)

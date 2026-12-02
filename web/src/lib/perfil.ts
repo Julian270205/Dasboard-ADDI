@@ -6,7 +6,7 @@ import { usePerfil } from './auth'
 import type { Dominio } from './tablero'
 import type { Perfil } from './tipos'
 
-export type ClavePerfil = 'cto' | 'apo' | 'bai' | 'dss' | 'mea' | 'lector' | 'admin'
+export type ClavePerfil = 'cto' | 'cro' | 'apo' | 'bai' | 'dss' | 'mea' | 'lector' | 'admin'
 
 export interface ConfigPerfil {
   nombre: string
@@ -18,14 +18,17 @@ export interface ConfigPerfil {
 
 export const PERFILES: Record<ClavePerfil, ConfigPerfil> = {
   cto: { nombre: 'CTO · EDM', dominio: 'EDM', enfoque: 'Decisiones pendientes, riesgos fuera del apetito y madurez global', abiertas: [] },
+  cro: { nombre: 'Chief Risk Officer · gobierno de IA', dominio: null,
+    enfoque: 'Dueño del scoring y presidente de su instancia de gobierno: equidad, explicación, deriva e incidentes de IA',
+    abiertas: ['ia.gobernar', 'ia.medir', 'ia.gestionar'] },
   apo: { nombre: 'Riesgo de tecnología · APO', dominio: 'APO', enfoque: 'Estrategia, riesgos, seguridad y gestión de datos (APO12, APO13, APO14)',
     abiertas: ['estrategia.riesgos', 'datos.gobierno', 'cobit.cambios'] },
   bai: { nombre: 'Producto · BAI', dominio: 'BAI', enfoque: 'Avance del plan, proyectos y gestión del cambio',
     abiertas: ['estrategia.plan', 'cobit.cambios'] },
   dss: { nombre: 'Operaciones · DSS', dominio: 'DSS', enfoque: 'Operación, incidentes, continuidad y seguridad operativa',
     abiertas: ['operacion.plataforma', 'seguridad.incidentes', 'cobit.cambios'] },
-  mea: { nombre: 'Cumplimiento · MEA', dominio: 'MEA', enfoque: 'Cumplimiento (Ley 1581, SFC), equidad y control de la IA',
-    abiertas: ['ia.medir', 'seguridad.proteccion', 'cobit.cambios'] },
+  mea: { nombre: 'Cumplimiento · MEA', dominio: 'MEA', enfoque: 'Cumplimiento (Ley 1581, SFC) y verificación de la política de IA',
+    abiertas: ['ia.gobernar', 'seguridad.proteccion', 'cobit.cambios'] },
   lector: { nombre: 'Lector · jurado', dominio: null, enfoque: 'Recorrido completo: BSC → COBIT → plan', abiertas: ['general.resumen', 'estrategia.mapa'] },
   admin: { nombre: 'Administración', dominio: null, enfoque: 'Operación del reloj simulado y de la automatización', abiertas: [] },
 }
@@ -36,7 +39,7 @@ export function clavePerfil(p: Perfil | undefined): ClavePerfil {
   const porDominio: Record<string, ClavePerfil> = { EDM: 'cto', APO: 'apo', BAI: 'bai', DSS: 'dss', MEA: 'mea' }
   if (titular && porDominio[titular]) return porDominio[titular]
   const local = p.correo.split('@')[0].toLowerCase()
-  if (['cto', 'apo', 'bai', 'dss', 'mea'].includes(local)) return local as ClavePerfil
+  if (['cto', 'cro', 'apo', 'bai', 'dss', 'mea'].includes(local)) return local as ClavePerfil
   if (p.roles.includes('admin')) return 'admin'
   return 'lector'
 }

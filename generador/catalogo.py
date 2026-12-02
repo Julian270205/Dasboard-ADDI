@@ -150,7 +150,7 @@ INDICADORES = [
  I("34", 34, "F", "IA", None, "Razón de aprobación entre grupos de clientes", "razón", "Max", 3, "Regla de los cuatro quintos", "Base 0,92; baja 0,02 cuando PSI > 0,25. Alerta si < 0,80",
    "Chief Risk Officer", "Aprobación del grupo menos favorecido frente al más favorecido", 0.85, "APO12", sigma="0,01", rojo=0.80,
    impacto="Posible sesgo o discriminación en la aprobación", decision="Revisar las variables del modelo por segmento", validos=(0, 1)),
- I("35", 35, "F", "IA", None, "Créditos negados con explicación al cliente", "%", "Max", 3, SA, "Base 92 %; +0,5 puntos al mes mientras S-06 está activa, techo 99 %",
+ I("35", 35, "F", "IA", None, "Créditos negados con explicación al cliente", "%", "Max", 3, SA, "Base 92 %; +0,5 puntos al mes mientras GIA-05 (explicación con SHAP) está activa, techo 99 %",
    "CPO", "Porcentaje de negaciones que llevan explicación", 95, "DSS06", sigma="1 punto", rojo=90, tipo="Leading",
    impacto="Falta de transparencia con el cliente", decision="Completar la plantilla de explicación en los flujos pendientes", validos=(0, 100)),
  I("36", 36, "F", "IA", None, "Incidentes de IA", "n/mes", "Min", 3, SA, "0,3 × V. Escenario de estrés «chatbot manipulado» desactivado por defecto",
@@ -158,15 +158,23 @@ INDICADORES = [
    impacto="Riesgo nuevo de la IA generativa frente a clientes", decision="Revisar las barreras del asistente y su apagado rápido", validos=(0, None)),
  I("38", 38, "F", "IA", None, "Gobernanza de IA (evaluación de 29 preguntas)", "nivel 0-5", "Max", 1,
    "Evaluación de gobernanza de IA (29-nov-2026): 37,07 % = 1,85, Básico",
-   "5 × promedio de las 29 preguntas (0, 25, 50 o 100 %). S-06 sube un escalón las preguntas 1, 2, 6 y 21 y S-07 las 8 y 12, "
-   "en la evaluación trimestral en que ya terminaron. Básico 21–40 %, Intermedio 41–60 %, Avanzado 61–80 %",
-   "Chief Risk Officer", "Qué tan bien se gobierna la IA (NIST AI RMF: Gobernar)", {2026: 1.85, 2027: 1.85, 2028: 2.11, 2029: 2.11, 2030: 3.05}, "APO04",
-   impacto="La IA se usa sin gobierno suficiente", decision="Avanzar S-06 y definir las acciones de IA 2029–2030 que llevan a Avanzado",
+   "5 × promedio de las 29 preguntas (0, 25, 50 o 100 %). Las acciones GIA-01 a GIA-16 del plan de gobierno de IA y S-07 suben un escalón "
+   "las preguntas que cubren, en la evaluación trimestral en que ya terminaron. Básico 21–40 %, Intermedio 41–60 %, Avanzado 61–80 %",
+   "Chief Risk Officer", "Qué tan bien se gobierna la IA (NIST AI RMF: Gobernar)", {2026: 1.85, 2027: 2.59, 2028: 3.06, 2029: 3.06, 2030: 3.06}, "APO04",
+   impacto="La IA se usa sin gobierno suficiente", decision="Revisar con la instancia del scoring las acciones GIA atrasadas",
    fuente="Evaluación de gobernanza de IA (generador/evaluaciones.json)", validos=(0, 5), compromiso="2027-01"),
  I("PI2.1", None, "J", "IA", "PI2", "Modelos críticos con explicabilidad y supervisión humana", "%", "Max", 1, "Hito del documento: 0 hoy; 2027 inventario y política, 2028 80 %, 2029 100 %",
-   "Interpolación lineal entre los hitos mientras S-06 está activa", "Chief Risk Officer", "Porcentaje de modelos críticos explicables y con supervisión humana",
+   "Interpolación lineal entre los hitos del plan de gobierno de IA (GIA-05 y GIA-06)", "Chief Risk Officer", "Porcentaje de modelos críticos explicables y con supervisión humana",
    {2026: 0, 2027: 20, 2028: 80, 2029: 100, 2030: 100}, "APO04", sigma="2 puntos", tipo="Leading", reloj="plan", fuente="BSC IT Addi",
    impacto="Modelos críticos sin explicación ni supervisión", decision="Acelerar el inventario y la política de modelos", validos=(0, 100)),
+ I("AIA", None, "F", "IA", None, "Mitigación de la evaluación de impacto del scoring", "%", "Max", 1,
+   "Evaluación de impacto algorítmico del scoring (cuestionario del Gobierno de Canadá, nov 2026): 19 de 75 = 25 %",
+   "Se mide al repetir la evaluación (GIA-14). Simulado: 25 % + 60 puntos × fracción de las acciones GIA-01 a GIA-15 terminadas. "
+   "Sobre 80 % la herramienta resta 15 % al impacto y el scoring baja de nivel III a II",
+   "Chief Risk Officer", "Qué tanto mitigan los controles el impacto del scoring sobre las personas", {2026: 25, 2027: 25, 2028: 80, 2029: 80, 2030: 80}, "MEA03",
+   tipo="Leading", reloj="plan", fuente="Documento de gobierno de IA del scoring (V1.0), secciones 5.1 y 9.2",
+   impacto="Controles insuficientes frente al impacto alto (nivel III) del scoring", decision="Revisar en la instancia del scoring qué controles faltan",
+   validos=(0, 100), compromiso="2028-06"),
  # ---------------- G. Plan de acción ----------------
  I("39", 39, "G", "Estrategia", None, "Desvío del presupuesto del plan", "%", "Min", 3, "Hoja de ruta del PETI. El presupuesto real no es público",
    "(gasto real acumulado / gasto planeado acumulado − 1) × 100. Índice, sin pesos", "CFO / CTO", "Cuánto se aparta el gasto del plan", 5, "APO06", sigma="4 %", rojo=10, reloj="plan",
@@ -315,11 +323,34 @@ ACCIONES_NUEVAS = [  # código, acción, ruta, obj BSC, obj COBIT, responsable, 
      "CTO y Head of People", "2028-01", "2028-12", None),
     ("C-03b", "Relaciones con el negocio, segunda etapa: acuerdos de nivel con cada área", "Cierre de brechas COBIT", "AC1", "APO08",
      "CTO y Head of People", "2030-01", "2030-06", None),
+    ("GIA-16", "Aviso de decisión automatizada en la aplicación, WhatsApp y el punto de venta (sección 5.2 del documento de IA)", "Gobierno de IA", "PI2",
+     "MEA03", "Servicio al cliente y CPO", "2027-05", "2027-12", None),
     ("C-04", "Calidad, configuración y monitoreo: sistema de calidad, CMDB, problemas y monitoreo del desempeño", "Cierre de brechas COBIT", "PI3", "APO11",
      "Líder de Operaciones TI y Soporte", "2028-07", "2029-06", None),
 ]
+# Plan de gobierno de IA del scoring (documento «Proyecto gobierno de IA del sistema de scoring de Addi», V1.0, 29-nov-2026,
+# sección 9.2): 15 acciones en 3 fases de 18 meses con el mes 0 en enero de 2027. Reemplazan a S-06 de la BD del BSC.
+# Se codifican GIA-xx porque IA-01..IA-29 son las preguntas de la evaluación de gobernanza de IA.
+DOC_IA = "Documento de gobierno de IA (V1.0) · reemplaza S-06"
+ACCIONES_IA = [  # código, acción, ruta, obj BSC, obj COBIT, responsable, inicio, fin, indicador
+    ("GIA-01", "Constituir la instancia de gobierno del scoring y aprobar su política", "Gobierno de IA", "PI2", "EDM01", "Chief Risk Officer", "2027-01", "2027-04", "PI2.1"),
+    ("GIA-02", "Ficha del modelo: propósito, datos, desempeño, limitaciones y versiones", "Gobierno de IA", "PI2", "APO12", "Líder de Machine Learning", "2027-01", "2027-04", None),
+    ("GIA-03", "Registro de decisiones auditable: versión, probabilidad, regla aplicada y factores", "Gobierno de IA", "PI2", "APO12", "Líder de Machine Learning", "2027-01", "2027-04", None),
+    ("GIA-04", "Línea base de equidad por sexo, edad y estrato con Fairlearn", "Gobierno de IA", "PI2", "APO12", "Líder de Machine Learning", "2027-01", "2027-04", "34"),
+    ("GIA-05", "Explicar las decisiones: valores SHAP traducidos a lenguaje sencillo", "Gobierno de IA", "PI2", "APO12", "Líder de Machine Learning y servicio al cliente", "2027-05", "2027-10", "35"),
+    ("GIA-06", "Supervisión humana diferenciada e impugnación", "Gobierno de IA", "PI2", "APO12", "Chief Risk Officer", "2027-05", "2027-12", "33"),
+    ("GIA-07", "Control de cambios del modelo y las reglas de corte, con pruebas en entorno separado", "Gobierno de IA", "PI2", "BAI06", "Líder de Machine Learning", "2027-05", "2027-09", None),
+    ("GIA-08", "Monitoreo de deriva con PSI: alerta desde 0,10 y revisión desde 0,25", "Gobierno de IA", "PI2", "APO12", "Líder de Machine Learning", "2027-05", "2027-08", "32"),
+    ("GIA-09", "Corregir el sesgo de selección con inferencia sobre los rechazados", "Gobierno de IA", "PI2", "APO12", "Líder de Machine Learning", "2027-05", "2027-12", None),
+    ("GIA-10", "Evaluación de impacto en privacidad (Circular 002 de 2024) y contratos con proveedores de datos", "Gobierno de IA", "PI2", "APO10", "Oficina de Protección de Datos", "2027-05", "2027-12", None),
+    ("GIA-11", "Procedimiento de incidentes de IA: deriva severa, errores masivos y alertas de equidad", "Gobierno de IA", "PI2", "DSS02", "Chief Risk Officer", "2027-05", "2027-09", "36"),
+    ("GIA-12", "Capacitación por rol: riesgo, Machine Learning, servicio al cliente y comerciales", "Gobierno de IA", "PI2", "APO12", "Chief Risk Officer", "2027-05", "2027-12", None),
+    ("GIA-13", "Operar los controles con evidencia durante al menos un trimestre", "Gobierno de IA", "PI2", "MEA02", "Instancia de gobierno del scoring", "2028-01", "2028-03", None),
+    ("GIA-14", "Repetir la evaluación de impacto algorítmico y el taller con afectados", "Gobierno de IA", "PI2", "MEA03", "Instancia de gobierno del scoring", "2028-01", "2028-06", "AIA"),
+    ("GIA-15", "Auditoría interna del sistema de gestión y revisión por la dirección", "Gobierno de IA", "PI2", "MEA02", "Oficial de Cumplimiento y Chief Risk Officer", "2028-01", "2028-06", None),
+]
 # Objetivos COBIT adicionales que mueve cada acción (además del de su fila). Por confirmar con el equipo.
-VINCULOS_EXTRA = {"C-01": ["EDM04", "APO01", "APO02", "APO05", "APO06"], "C-02a": ["BAI11"], "C-02b": ["BAI11"],
+VINCULOS_EXTRA = {"GIA-01": ["APO12", "APO04"], "C-01": ["EDM04", "APO01", "APO02", "APO05", "APO06"], "C-02a": ["BAI11"], "C-02b": ["BAI11"],
                   "C-03a": ["BAI05"], "C-04": ["BAI10", "DSS03", "MEA01"]}
 
 def _meses_ym(ini, fin):
@@ -329,12 +360,16 @@ def _meses_ym(ini, fin):
 
 _FILAS = []
 for a in BSC["plan"]:
+    if a["codigo"] == "S-06":      # reemplazada por el plan de gobierno de IA del documento (ACCIONES_IA)
+        continue
     ini, fin = _fecha(a["inicio_anio"], a["inicio_semestre"], False), _fecha(a["fin_anio"], a["fin_semestre"], True)
     origen = POR_CONFIRMAR
     if a["codigo"] in FECHAS_PROPUESTAS:
         ini, fin = FECHAS_PROPUESTAS[a["codigo"]]; origen = "BD del BSC · fechas: " + PROPUESTA
-    _FILAS.append((a["codigo"], a["accion"], a["ruta"], a["objetivo_bsc"], PLAN_VINCULOS[a["codigo"]][0], a["responsable"], ini, fin,
+    accion = a["accion"] + (" (incluye el líder de Machine Learning: 7 de las 15 acciones de gobierno de IA)" if a["codigo"] == "N-01" else "")
+    _FILAS.append((a["codigo"], accion, a["ruta"], a["objetivo_bsc"], PLAN_VINCULOS[a["codigo"]][0], a["responsable"], ini, fin,
                    PLAN_VINCULOS[a["codigo"]][1], origen, a["estado"]))
+_FILAS += [(*n, DOC_IA, "No iniciada") for n in ACCIONES_IA]
 _FILAS += [(*n, PROPUESTA, "Propuesta") for n in ACCIONES_NUEVAS]
 
 # Peso en el presupuesto (índice que suma 100), proporcional a la duración. El peso real es un pendiente del equipo.
@@ -352,7 +387,9 @@ DMMA_ACCION = {"DG-01": "S-04", "MD-02": "S-05", "DQ-02": "S-05", "DSO-01": "S-0
                "DCM-02": "G-03", "DWBI-01": "S-05"}
 DMMA_HUERFANOS = "G-01"   # los criterios con brecha que ninguna iniciativa DMMA cubre los toma la acción de métricas
 # Gobernanza de IA: preguntas que sube cada acción (un escalón: 0 -> 25 -> 50 -> 100 %). Supuesto del equipo.
-IA_ACCION = {"S-06": [1, 2, 6, 21], "S-07": [8, 12]}
+# Asignación del equipo (por confirmar con quien llenó la evaluación). GIA-16 es la propuesta del aviso (pregunta 24).
+IA_ACCION = {"GIA-01": [2, 5, 9, 21], "GIA-02": [6, 22], "GIA-03": [26], "GIA-04": [3], "GIA-05": [23, 25], "GIA-08": [19, 20],
+             "GIA-10": [7], "GIA-11": [4], "GIA-14": [1, 18], "GIA-16": [24], "S-07": [8, 12]}
 # Pilares de la evaluación de IA (agrupación aproximada del equipo; el informe solo trae la gráfica por pilar).
 IA_PILARES = {
     "Gestión de IA · ISO 42001": [1, 2, 5, 6, 9, 17, 18, 19, 21, 22],
@@ -362,7 +399,7 @@ IA_PILARES = {
     "Marco nacional · CONPES 4144": [27, 28, 29],
 }
 # Función del NIST AI RMF 1.0 de cada indicador de la pestaña IA
-NIST = {"38": "Gobernar", "PI2.1": "Gobernar", "GD6": "Mapear", "31": "Medir", "32": "Medir", "33": "Medir", "34": "Medir",
+NIST = {"AIA": "Gobernar", "38": "Gobernar", "PI2.1": "Gobernar", "GD6": "Mapear", "31": "Medir", "32": "Medir", "33": "Medir", "34": "Medir",
         "35": "Medir", "36": "Gestionar"}
 
 RIESGOS = [  # id, riesgo, categoría, obj BSC, P, I, proceso COBIT, dueño, señal, mitigación, acciones, estado, origen
