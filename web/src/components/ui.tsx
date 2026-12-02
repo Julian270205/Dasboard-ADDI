@@ -5,7 +5,7 @@ import type { Etiqueta, Evidencia, Semaforo as TSemaforo } from '../lib/tipos'
 export function EtiquetaDato({ e }: { e: Etiqueta | null | undefined }) {
   if (!e) return null
   const estilo: Record<Etiqueta, string> = {
-    Real: 'bg-tinta text-white border border-tinta',
+    Real: 'bg-tinta text-sobre-fuerte border border-tinta',
     Estimado: 'bg-papel text-tinta border border-tinta/70',
     Simulado: 'bg-papel text-tinta-2 border border-dashed border-tinta-3',
     'Por levantar': 'bg-lienzo text-tinta-3 border border-dotted border-tinta-3',
@@ -18,13 +18,13 @@ export function EtiquetaDato({ e }: { e: Etiqueta | null | undefined }) {
     'Por levantar': 'Falta la medición real',
     'Pronóstico': 'Calculado por la API con la historia hasta el corte (método explicable y semilla fija): no es una medición',
   }
-  return <span title={ayuda[e]} className={`inline-flex shrink-0 items-center rounded px-1.5 py-px text-[11px] font-medium ${estilo[e]}`}>{e}</span>
+  return <span title={ayuda[e]} className={`inline-flex shrink-0 items-center rounded-control px-1.5 py-px text-[11px] font-medium ${estilo[e]}`}>{e}</span>
 }
 
 const EVIDENCIA: Record<Evidencia, string> = { V: 'Verificado en fuente pública u oficial', I: 'Inferido de vacantes, prensa o prácticas del sector', NV: 'No verificable desde afuera' }
 export function EvidenciaChip({ e }: { e: Evidencia | null | undefined }) {
   if (!e) return null
-  return <span title={EVIDENCIA[e]} className="inline-flex shrink-0 rounded border border-linea px-1.5 py-px text-[11px] text-tinta-2">[{e}]</span>
+  return <span title={EVIDENCIA[e]} className="inline-flex shrink-0 rounded-control border border-linea px-1.5 py-px text-[11px] text-tinta-2">[{e}]</span>
 }
 
 export const SEMAFORO: Record<TSemaforo, { forma: string; texto: string; color: string; fondo: string }> = {
@@ -34,7 +34,7 @@ export const SEMAFORO: Record<TSemaforo, { forma: string; texto: string; color: 
   base: { forma: '○', texto: 'Línea base', color: 'text-gris', fondo: 'bg-linea' },
   gris: { forma: '–', texto: 'Sin dato', color: 'text-gris', fondo: 'bg-gris' },
 }
-export const COLOR_SEMAFORO: Record<TSemaforo, string> = { verde: '#1e7d4f', amarillo: '#b7791f', rojo: '#c23b2e', gris: '#8a94a3', base: '#8a94a3' }
+export const COLOR_SEMAFORO: Record<TSemaforo, string> = { verde: 'var(--color-verde)', amarillo: 'var(--color-ambar)', rojo: 'var(--color-rojo)', gris: 'var(--color-gris)', base: 'var(--color-gris)' }
 export const AYUDA_BASE = 'Línea base: el compromiso de la meta empieza después de este corte, así que el valor no se califica todavía'
 
 /** Semáforo con forma y texto: nunca solo color. */
@@ -59,7 +59,7 @@ export function Seccion({ titulo, descripcion, elementos, acciones, children, id
     <section id={id} className="flex flex-col gap-4 scroll-mt-48">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 max-w-3xl flex-col gap-1">
-          <h2 className="m-0 text-[19px] font-semibold tracking-tight">{titulo} <Elementos n={elementos} /></h2>
+          <h2 className="m-0 border-l-[3px] border-acento pl-3 text-[19px] font-semibold tracking-tight">{titulo} <Elementos n={elementos} /></h2>
           {descripcion && <p className="m-0 text-[13.5px] text-tinta-2">{descripcion}</p>}
         </div>
         {acciones}
@@ -73,7 +73,7 @@ export function Tarjeta({ titulo, descripcion, etiqueta, elementos, children, cl
   titulo?: ReactNode; descripcion?: ReactNode; etiqueta?: Etiqueta | null; elementos?: string; children: ReactNode; className?: string; pie?: ReactNode
 }) {
   return (
-    <div className={`flex min-w-0 flex-col gap-3 rounded-xl border border-linea bg-papel p-5 ${className}`}>
+    <div className={`flex min-w-0 flex-col gap-3 rounded-tarjeta border border-linea bg-papel p-5 ${className}`}>
       {(titulo || etiqueta || elementos) && (
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-0.5">
@@ -93,8 +93,8 @@ export function Tarjeta({ titulo, descripcion, etiqueta, elementos, children, cl
 export function Barra({ valor, max, meta, color = 'bg-acento', etiqueta }: { valor: number; max: number; meta?: number | null; color?: string; etiqueta?: string }) {
   const pct = (v: number) => `${Math.max(0, Math.min(100, (100 * v) / max))}%`
   return (
-    <div role="img" aria-label={etiqueta ?? `${valor} de ${max}`} className="relative h-2.5 min-w-16 rounded-full bg-linea-2">
-      <div className={`h-2.5 rounded-full ${color}`} style={{ width: pct(valor) }} />
+    <div role="img" aria-label={etiqueta ?? `${valor} de ${max}`} className="relative h-2.5 min-w-16 rounded-barra bg-linea-2">
+      <div className={`h-2.5 rounded-barra ${color}`} style={{ width: pct(valor) }} />
       {meta != null && <div className="absolute -top-1 h-4.5 w-0.5 rounded bg-tinta" style={{ left: pct(meta) }} title={`Meta ${meta}`} />}
     </div>
   )
@@ -120,21 +120,21 @@ export function Tabla({ columnas, children, minimo = 640, compacta = false }: { 
 export function Boton({ variante = 'normal', className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: 'normal' | 'primario' | 'peligro' | 'fantasma' }) {
   const v = {
     normal: 'border border-linea bg-papel text-tinta hover:border-tinta-3',
-    primario: 'border border-acento bg-acento text-white hover:bg-[#244bb8]',
-    peligro: 'border border-rojo bg-papel text-rojo hover:bg-rojo/5',
+    primario: 'border border-acento bg-acento text-sobre-fuerte hover:bg-acento-fuerte',
+    peligro: 'border border-rojo bg-papel text-rojo hover:bg-fuera-fondo',
     fantasma: 'border border-transparent bg-transparent text-tinta-2 hover:text-tinta',
   }[variante]
-  return <button type="button" {...p} className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-[13.5px] font-medium disabled:cursor-not-allowed disabled:opacity-50 ${v} ${className}`} />
+  return <button type="button" {...p} className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-control px-3.5 text-[13.5px] font-medium disabled:cursor-not-allowed disabled:opacity-50 ${v} ${className}`} />
 }
 
 export function Aviso({ tipo = 'info', children }: { tipo?: 'info' | 'ok' | 'error' | 'atencion'; children: ReactNode }) {
   const e = {
     info: 'border-linea bg-papel text-tinta-2',
-    ok: 'border-verde/30 bg-verde/5 text-verde',
-    error: 'border-rojo/30 bg-rojo/5 text-rojo',
-    atencion: 'border-ambar/40 bg-ambar/5 text-[#7a4f10]',
+    ok: 'border-verde/30 bg-ok-fondo text-verde',
+    error: 'border-rojo/30 bg-fuera-fondo text-rojo',
+    atencion: 'border-ambar/40 bg-riesgo-fondo text-ambar',
   }[tipo]
-  return <div role={tipo === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-4 py-3 text-[13.5px] ${e}`}>{children}</div>
+  return <div role={tipo === 'error' ? 'alert' : 'status'} className={`rounded-control border px-4 py-3 text-[13.5px] ${e}`}>{children}</div>
 }
 
 export function Dato({ nombre, valor, nota }: { nombre: ReactNode; valor: ReactNode; nota?: ReactNode }) {

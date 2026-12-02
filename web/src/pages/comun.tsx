@@ -16,7 +16,7 @@ export function Indice({ enlaces }: { enlaces: [string, string][] }) {
   return (
     <nav aria-label="Secciones de esta pestaña" className="-mb-4 flex flex-wrap gap-1.5">
       {enlaces.map(([id, texto]) => (
-        <a key={id} href={`#${id}`} className="rounded-full border border-linea bg-papel px-3 py-1 text-[13px] text-tinta-2 no-underline hover:border-tinta-3 hover:text-tinta">{texto}</a>
+        <a key={id} href={`#${id}`} className="rounded-control border border-linea bg-papel px-3 py-1 text-[13px] text-tinta-2 no-underline hover:border-tinta-3 hover:text-tinta">{texto}</a>
       ))}
     </nav>
   )

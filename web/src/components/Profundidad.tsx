@@ -44,7 +44,7 @@ export function ListaCriticos({ items, vacio = 'Todo en meta' }: { items: Critic
         const cls = 'flex w-full items-start gap-2.5 py-2 text-left text-[13.5px]'
         return (
           <li key={c.clave ?? k} className={k ? 'border-t border-linea-2' : ''}>
-            {c.abrir ? <button type="button" onClick={c.abrir} className={`${cls} rounded-md hover:bg-lienzo`}>{fila}</button> : <div className={cls}>{fila}</div>}
+            {c.abrir ? <button type="button" onClick={c.abrir} className={`${cls} rounded-control hover:bg-lienzo`}>{fila}</button> : <div className={cls}>{fila}</div>}
           </li>
         )
       })}
@@ -76,16 +76,16 @@ export function Bloque({ id, ancla, titulo, conclusion, criticos, vacio, conteni
   return (
     <section id={a} className="flex scroll-mt-48 flex-col gap-3">
       <div className="flex flex-col gap-0.5">
-        <h2 className="m-0 text-[19px] font-semibold tracking-tight">{titulo}{elementos && <span className="ml-2 text-xs font-normal text-tinta-3">{elementos}</span>}</h2>
+        <h2 className="m-0 border-l-[3px] border-acento pl-3 text-[19px] font-semibold tracking-tight">{titulo}{elementos && <span className="ml-2 text-xs font-normal text-tinta-3">{elementos}</span>}</h2>
         {conclusion && <p className="m-0 max-w-3xl text-[13.5px] text-tinta-2">{conclusion}</p>}
       </div>
       <div className={`grid grid-cols-1 gap-4 ${exportando ? '' : 'lg:grid-cols-[minmax(0,1fr)_300px]'}`}>
-        <div className="no-cortar rounded-xl border border-linea bg-papel px-5 py-3">
+        <div className="no-cortar rounded-tarjeta border border-linea bg-papel px-5 py-3">
           <ListaCriticos items={criticos} vacio={vacio} />
         </div>
         {!exportando && (
           <button type="button" aria-expanded={abierto} aria-controls={`prof-${a}`} onClick={() => fijar(!abierto)}
-            className={`group flex flex-col justify-between gap-3 rounded-xl border p-4 text-left transition-colors ${abierto ? 'border-acento bg-acento-suave' : 'border-linea bg-papel hover:border-acento'}`}>
+            className={`group flex flex-col justify-between gap-3 rounded-tarjeta border p-4 text-left transition-colors ${abierto ? 'border-acento bg-acento-suave' : 'border-linea bg-papel hover:border-acento'}`}>
             <span className="flex items-start justify-between gap-2">
               <span className="flex flex-col gap-0.5">
                 <span className="text-[14px] font-semibold">{abierto ? 'Cerrar el detalle' : 'Ver a profundidad'}</span>
@@ -93,7 +93,7 @@ export function Bloque({ id, ancla, titulo, conclusion, criticos, vacio, conteni
               </span>
               <span aria-hidden="true" className={`mt-0.5 text-lg leading-none text-acento transition-transform ${abierto ? 'rotate-90' : ''}`}>›</span>
             </span>
-            {alertas > 0 && !abierto && <span className="w-fit rounded-full bg-rojo/10 px-2 py-0.5 text-xs font-semibold text-rojo">{alertas} {alertas === 1 ? 'punto requiere' : 'puntos requieren'} atención</span>}
+            {alertas > 0 && !abierto && <span className="w-fit rounded-control bg-fuera-fondo px-2 py-0.5 text-xs font-semibold text-rojo">{alertas} {alertas === 1 ? 'punto requiere' : 'puntos requieren'} atención</span>}
           </button>
         )}
       </div>
@@ -117,8 +117,8 @@ export function Pagina({ titulo, descripcion, children }: { titulo: string; desc
         </div>
         {!exportando && (
           <div className="no-imprimir flex gap-1 text-[13px]">
-            <button type="button" onClick={() => fijarTodos(clave, true)} className="rounded-lg px-2.5 py-1.5 text-tinta-2 hover:bg-papel hover:text-tinta">Abrir todo</button>
-            <button type="button" onClick={() => fijarTodos(clave, false)} className="rounded-lg px-2.5 py-1.5 text-tinta-2 hover:bg-papel hover:text-tinta">Cerrar todo</button>
+            <button type="button" onClick={() => fijarTodos(clave, true)} className="rounded-control px-2.5 py-1.5 text-tinta-2 hover:bg-papel hover:text-tinta">Abrir todo</button>
+            <button type="button" onClick={() => fijarTodos(clave, false)} className="rounded-control px-2.5 py-1.5 text-tinta-2 hover:bg-papel hover:text-tinta">Cerrar todo</button>
           </div>
         )}
       </div>

@@ -71,7 +71,7 @@ export function Datos() {
         criticos={crit} contenido="Cifras clave · 11 áreas DAMA (clic para ver cada brecha) · modelo operativo · datos críticos · hoja de ruta"
         destacado={
           <Tarjeta titulo="Trayectoria de la DMMA hacia 3,23" descripcion="Línea: valor de la evaluación trimestral. Escalones: compromiso del plan" etiqueta="Estimado">
-            <Trayectoria id="19" alto={230} min={1} max={3.5} referencias={[{ valor: E.meta, texto: `Meta ${num(E.meta, 2)}` }, { valor: 3, texto: 'Nivel 3 · Definido', color: '#7a8798', tipo: 'dotted' }]} />
+            <Trayectoria id="19" alto={230} min={1} max={3.5} referencias={[{ valor: E.meta, texto: `Meta ${num(E.meta, 2)}` }, { valor: 3, texto: 'Nivel 3 · Definido', color: 'var(--color-tinta-3)', tipo: 'dotted' }]} />
           </Tarjeta>}>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Tarjeta><Dato nombre="Madurez DMMA al corte" valor={num(E.al_corte, 2)} nota={`Línea base ${num(E.base, 2)} (${fecha(E.fecha)}), escala 0 a 5`} /></Tarjeta>
@@ -105,7 +105,7 @@ export function Datos() {
               <tr key={x.iniciativa + x.accion} onClick={() => abrirDetalle('accion', x.accion)} className="cursor-pointer hover:bg-lienzo">
                 <td className="tnum whitespace-nowrap">{mes(x.fin)}</td>
                 <td><b>{x.iniciativa}</b></td>
-                <td className="max-w-xs"><b>{x.accion}</b>{x.nueva && <span className="mx-1 rounded border border-dashed border-acento px-1 text-[10px] text-acento">nueva</span>} <span className="text-tinta-2">{x.nombre}</span></td>
+                <td className="max-w-xs"><b>{x.accion}</b>{x.nueva && <span className="mx-1 rounded-control border border-dashed border-acento px-1 text-[10px] text-acento">nueva</span>} <span className="text-tinta-2">{x.nombre}</span></td>
                 <td className="text-xs">{x.criterios}</td>
                 <td className="cifra">+{num(x.ganancia, 3)}</td>
                 <td>{x.terminada ? <span className="text-verde">● Terminada</span> : <span className="text-tinta-2">○ Pendiente</span>}</td>
@@ -225,7 +225,7 @@ export function IA() {
         destacado={
           <Tarjeta titulo="Trayectoria de la gobernanza de IA" descripcion="Franjas del informe: Básico hasta 40 %, Intermedio 41–60 %, Avanzado 61–80 %" etiqueta="Estimado">
             <Trayectoria id="38" alto={230} min={1.5} max={3.5} referencias={[
-              { valor: 2.05, texto: 'Intermedio (41 %)', color: '#2e5bda', tipo: 'dotted' }, { valor: 3.05, texto: 'Avanzado (61 %)', color: '#1e7d4f', tipo: 'dotted' },
+              { valor: 2.05, texto: 'Intermedio (41 %)', color: 'var(--color-acento)', tipo: 'dotted' }, { valor: 3.05, texto: 'Avanzado (61 %)', color: 'var(--color-verde)', tipo: 'dotted' },
             ]} />
           </Tarjeta>}>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -283,7 +283,7 @@ export function IA() {
             <SerieConPronostico i={i34} meses={18} />
           </Tarjeta>}
           {i32 && <Tarjeta titulo="Cambio en los datos del modelo de crédito (PSI)" descripcion="Sobre 0,10 hay que vigilar; sobre 0,25 hay que reentrenar" etiqueta={i32.estado?.etiqueta} elementos="#32">
-            <SerieConPronostico i={i32} meses={18} referencias={[{ valor: 0.25, texto: 'Reentrenar 0,25', color: '#c23b2e' }]} />
+            <SerieConPronostico i={i32} meses={18} referencias={[{ valor: 0.25, texto: 'Reentrenar 0,25', color: 'var(--color-rojo)' }]} />
           </Tarjeta>}
         </div>
         <Tarjeta titulo="Equidad por segmento sustituto" descripcion="Sin variables protegidas: región, gama del dispositivo y tipo de comercio como sustitutos" etiqueta="Por levantar">

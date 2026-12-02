@@ -26,11 +26,11 @@ export default function DetalleBrecha() {
   const Cuerpo = { area: Area, pilar: Pilar, cobit: Cobit, riesgo: Riesgo, accion: AccionPlan }[tipo as TipoDetalle]
   return (
     <div className="no-imprimir fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-labelledby="titulo-brecha">
-      <button type="button" aria-label="Cerrar detalle" onClick={cerrar} className="absolute inset-0 cursor-default bg-tinta/25" />
-      <aside className="panel-entra relative flex h-full w-full max-w-[600px] flex-col gap-5 overflow-y-auto bg-papel p-6 shadow-[-12px_0_32px_rgba(16,32,51,0.12)]">
+      <button type="button" aria-label="Cerrar detalle" onClick={cerrar} className="absolute inset-0 cursor-default bg-black/35" />
+      <aside className="panel-entra relative flex h-full w-full max-w-[600px] flex-col gap-5 overflow-y-auto bg-papel p-6 shadow-flotante">
         <div className="flex items-start justify-between gap-3">
           <span className="text-xs text-tinta-2">{TITULO[tipo as TipoDetalle]}</span>
-          <button ref={cerrarRef} type="button" onClick={cerrar} aria-label="Cerrar detalle" className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-linea hover:border-tinta-3">✕</button>
+          <button ref={cerrarRef} type="button" onClick={cerrar} aria-label="Cerrar detalle" className="flex size-10 shrink-0 items-center justify-center rounded-control border border-linea hover:border-tinta-3">✕</button>
         </div>
         <Cuerpo id={id} />
       </aside>
@@ -58,7 +58,7 @@ function FilaAccion({ a }: { a: Accion }) {
   return (
     <div className="flex items-baseline gap-2">
       <Enlace tipo="accion" id={a.codigo}><b>{a.codigo}</b></Enlace>
-      <span className="min-w-0 flex-1">{a.accion}{a.nueva && <span className="ml-1 rounded border border-dashed border-acento px-1 text-[10px] text-acento">nueva</span>}</span>
+      <span className="min-w-0 flex-1">{a.accion}{a.nueva && <span className="ml-1 rounded-control border border-dashed border-acento px-1 text-[10px] text-acento">nueva</span>}</span>
       <span className={`shrink-0 text-xs ${color}`}>{a.fase} · {mes(a.fin)}</span>
     </div>
   )

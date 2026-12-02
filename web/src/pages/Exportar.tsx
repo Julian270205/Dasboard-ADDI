@@ -7,6 +7,7 @@ import { Cargando, EtiquetaDato, Semaforo } from '../components/ui'
 import { mes, num } from '../lib/formato'
 import { usePerfilLectura } from '../lib/perfil'
 import { ProveedorTablero, principales, useTablero, useTableroQuery } from '../lib/tablero'
+import { useForzarClaro } from '../lib/tema'
 import type { Vista } from '../lib/tipos'
 import Cobit from './Cobit'
 import Estrategia from './Estrategia'
@@ -26,6 +27,7 @@ export const PAGINAS: { id: string; texto: string; C: ComponentType }[] = [
 ]
 
 export default function Exportar() {
+  useForzarClaro()   // el PDF sale siempre en modo claro
   const [params] = useSearchParams()
   const pv = params.get('vista') ?? 'hoy'
   const vista = (pv === 'hoy' || pv === 'escenario' || /^\d{4}-\d{2}$/.test(pv) ? pv : 'hoy') as Vista
@@ -50,8 +52,8 @@ export default function Exportar() {
           <span className="text-tinta-2">{paginas.map((p) => p.texto).join(', ')} · {nivel === 'completo' ? 'completo (todo desplegado)' : 'resumen (solo lo crítico)'}</span>
           <span className="flex-1" />
           {!listo && <span className="text-tinta-3">Dibujando las gráficas…</span>}
-          <button type="button" onClick={() => window.print()} className="min-h-9 rounded-lg bg-acento px-3.5 font-semibold text-white hover:bg-[#244bb8]">Imprimir o guardar como PDF</button>
-          <Link to="/" className="rounded-lg px-2.5 py-1.5 text-tinta-2 no-underline hover:text-tinta">Volver al tablero</Link>
+          <button type="button" onClick={() => window.print()} className="min-h-9 rounded-control bg-acento px-3.5 font-semibold text-sobre-fuerte hover:bg-acento-fuerte">Imprimir o guardar como PDF</button>
+          <Link to="/" className="rounded-control px-2.5 py-1.5 text-tinta-2 no-underline hover:text-tinta">Volver al tablero</Link>
         </div>
         <main className="mx-auto flex max-w-[1200px] flex-col gap-10 px-6 py-8 print:max-w-none print:px-0 print:py-0">
           <Portada paginas={paginas.map((p) => p.texto)} nivel={nivel} />
@@ -96,7 +98,7 @@ function Anexo() {
       {rojos.map((i) => {
         const acciones = (i.acciones ?? []).map((c) => D.plan.find((a) => a.codigo === c)).filter(Boolean)
         return (
-          <article key={i.id} className="no-cortar flex flex-col gap-2 rounded-xl border border-linea bg-papel p-4 text-[13px]">
+          <article key={i.id} className="no-cortar flex flex-col gap-2 rounded-tarjeta border border-linea bg-papel p-4 text-[13px]">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="m-0 text-[15px] font-semibold">{i.id} · {i.nombre}</h2>
               <span className="flex items-center gap-2"><Semaforo s={i.estado?.semaforo} /><EtiquetaDato e={i.estado?.etiqueta} /></span>

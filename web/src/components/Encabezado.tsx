@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { ApiError, api, enviar } from '../lib/api'
 import { tieneRol, usePerfil, useSalir } from '../lib/auth'
+import { useTema } from '../lib/tema'
 import { PERSPECTIVAS, cuenta, pendientes, principales, useTablero } from '../lib/tablero'
 import { textoN8n, type EstadoN8n, type PropuestaDetalle, type Tablero, type Vista } from '../lib/tipos'
 import DialogoExportar from './DialogoExportar'
@@ -44,19 +45,24 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
     onError: (e) => aviso({ ok: false, texto: e instanceof ApiError ? e.message : 'No se pudo mover el reloj.' }),
   })
 
+  // Pestaña activa: fondo acento-suave, texto acento y línea inferior de 3px; las inactivas guardan el mismo borde, transparente
   const pestana = ({ isActive }: { isActive: boolean }) =>
-    `relative flex min-h-11 items-center gap-2 whitespace-nowrap px-3 text-[14px] no-underline transition-colors ${
-      isActive ? 'font-semibold text-tinta after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-acento' : 'text-tinta-2 hover:text-tinta'}`
+    `flex min-h-11 items-center gap-2 whitespace-nowrap rounded-t-control border-b-[3px] px-3 text-[14px] no-underline transition-colors ${
+      isActive ? 'border-acento bg-acento-suave font-semibold text-acento' : 'border-transparent text-tinta-2 hover:bg-lienzo hover:text-tinta'}`
+  // «Mis aprobaciones»: chip de turno (durazno) para que se note que hay algo esperando a la persona
+  const turno = ({ isActive }: { isActive: boolean }) =>
+    `my-1.5 flex min-h-9 items-center gap-2 whitespace-nowrap rounded-control border-b-[3px] bg-turno px-3 text-[13.5px] font-semibold text-turno-tinta no-underline ${
+      isActive ? 'border-turno-tinta' : 'border-transparent hover:brightness-95'}`
 
   return (
     <>
-    <header className="no-imprimir sticky top-0 z-30 border-b border-linea bg-papel/95 backdrop-blur supports-[backdrop-filter]:bg-papel/85">
+    <header className="no-imprimir sticky top-0 z-30 border-b border-linea bg-papel">
       <div className="mx-auto flex max-w-[1440px] flex-col px-5 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-4 pb-2">
           <div className="flex items-center gap-3">
             <Marca />
             <div className="flex flex-col leading-tight">
-              <span className="text-[16px] font-semibold tracking-tight">{c.empresa ?? 'Addi'} <span className="font-normal text-tinta-2">Dashboard estratégico de TI</span></span>
+              <span className="cifra text-[17px] font-semibold tracking-tight">{c.empresa ?? 'Addi'} <span className="font-sans text-[16px] font-normal text-tinta-2">Dashboard estratégico de TI</span></span>
               <span className="text-xs text-tinta-3">{c.periodo_plan}</span>
             </div>
           </div>
@@ -69,13 +75,14 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
             {esAdmin && (
               <div className="flex items-center gap-1">
                 <button type="button" disabled={reloj.isPending} onClick={() => reloj.mutate('avanzar')} title="Avanza un mes el reloj simulado: alertas, propuestas y correos del corte nuevo"
-                  className="min-h-9 rounded-lg bg-acento px-3.5 text-[13px] font-semibold text-white hover:bg-[#244bb8] disabled:opacity-60">Avanzar un mes</button>
+                  className="min-h-9 rounded-control bg-acento px-3.5 text-[13px] font-semibold text-sobre-fuerte hover:bg-acento-fuerte disabled:opacity-60">Avanzar un mes</button>
                 <button type="button" disabled={reloj.isPending} onClick={() => window.confirm('¿Volver al corte inicial? Los niveles aprobados quedan en el histórico.') && reloj.mutate('reiniciar')}
-                  className="min-h-9 rounded-lg px-2.5 text-[13px] text-tinta-2 hover:text-tinta disabled:opacity-60">Reiniciar</button>
+                  className="min-h-9 rounded-control px-2.5 text-[13px] text-tinta-2 hover:text-tinta disabled:opacity-60">Reiniciar</button>
               </div>
             )}
             <button type="button" onClick={() => setExportar(true)} title="Exportar una o varias pestañas a PDF"
-              className="min-h-9 rounded-lg bg-acento px-3.5 text-[13px] font-semibold text-white hover:bg-[#244bb8]">Exportar</button>
+              className="min-h-9 rounded-control bg-acento px-3.5 text-[13px] font-semibold text-sobre-fuerte hover:bg-acento-fuerte">Exportar</button>
+            <BotonTema />
             <Usuario nombre={yo?.nombre} roles={yo?.roles ?? []} salir={salir} />
           </div>
         </div>
@@ -89,9 +96,8 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
           ))}
           <span className="flex-1" />
           {esAprobador && (
-            <NavLink to="/aprobaciones" className={pestana}>Mis aprobaciones{porDecidir > 0 && <Insignia n={porDecidir} titulo="esperan tu decisión" fuerte />}</NavLink>
+            <NavLink to="/aprobaciones" className={turno}>Mis aprobaciones{porDecidir > 0 && <Insignia n={porDecidir} titulo="esperan tu decisión" fuerte />}</NavLink>
           )}
-          {esAdmin && <NavLink to="/admin" className={pestana}>Administración</NavLink>}
         </nav>
       </div>
       <div className="border-t border-linea bg-lienzo/60">
@@ -100,7 +106,7 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
           <span className={viejo ? 'text-rojo' : ''} title={c.documento_fuente}>
             {viejo ? 'Datos desactualizados' : 'Datos al día'}: generados hace {dias} {dias === 1 ? 'día' : 'días'}, parámetros {c.version_parametros}
           </span>
-          {c.pausado === 'si' && <span className="rounded bg-ambar/10 px-2 py-0.5 text-xs font-semibold text-ambar">Reloj en pausa</span>}
+          {c.pausado === 'si' && <span className="rounded-control bg-riesgo-fondo px-2 py-0.5 text-xs font-semibold text-ambar">Reloj en pausa</span>}
           {esAdmin && (
             <NavLink to="/admin#n8n" className={`no-underline ${estadoN8n.ok ? 'text-tinta-2' : 'font-semibold text-rojo'}`} title="Estado de la automatización (ver Administración)">
               <span aria-hidden="true" className={estadoN8n.ok ? 'text-verde' : 'text-rojo'}>{estadoN8n.ok ? '● ' : '■ '}</span>{estadoN8n.texto}
@@ -123,11 +129,31 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
   )
 }
 
+/** Sol o luna: alterna entre modo claro y oscuro y guarda la elección. */
+function BotonTema() {
+  const { tema, alternar } = useTema()
+  const oscuro = tema === 'oscuro'
+  return (
+    <button type="button" onClick={alternar} aria-label={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'} title={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+      className="flex size-10 items-center justify-center rounded-control border border-linea bg-papel text-tinta-2 hover:border-tinta-3 hover:text-tinta">
+      {oscuro ? (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      ) : (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+        </svg>
+      )}
+    </button>
+  )
+}
+
 function Marca() {
   return (
     <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#2e5bda" />
-      <rect x="8" y="17" width="4" height="7" rx="1" fill="#fff" fillOpacity=".55" /><rect x="14" y="12" width="4" height="12" rx="1" fill="#fff" fillOpacity=".8" /><rect x="20" y="8" width="4" height="16" rx="1" fill="#fff" />
+      <rect width="32" height="32" rx="8" className="fill-acento" />
+      <rect x="8" y="17" width="4" height="7" rx="1" className="fill-sobre-fuerte" fillOpacity=".55" /><rect x="14" y="12" width="4" height="12" rx="1" className="fill-sobre-fuerte" fillOpacity=".8" /><rect x="20" y="8" width="4" height="16" rx="1" className="fill-sobre-fuerte" />
     </svg>
   )
 }
@@ -150,7 +176,7 @@ function SelectorVista({ cambiar, cortes, cargando }: { cambiar: (v: Vista) => v
 }
 
 function Insignia({ n, titulo, fuerte = false }: { n: number; titulo: string; fuerte?: boolean }) {
-  return <span title={`${n} ${titulo}`} className={`cifra rounded-full px-2 text-xs font-semibold ${fuerte ? 'bg-acento text-white' : 'bg-lienzo text-tinta-2'}`}>{n}</span>
+  return <span title={`${n} ${titulo}`} className={`cifra rounded-control px-2 text-xs font-semibold ${fuerte ? 'bg-durazno text-sobre-durazno' : 'bg-papel text-tinta-2 ring-1 ring-linea'}`}>{n}</span>
 }
 
 function Selector({ etiqueta, valor, opciones, todos, cambiar }: { etiqueta: string; valor: string; opciones: string[]; todos: string; cambiar: (v: string) => void }) {
@@ -158,7 +184,7 @@ function Selector({ etiqueta, valor, opciones, todos, cambiar }: { etiqueta: str
     <label className="relative">
       <span className="sr-only">{etiqueta}</span>
       <select value={valor} onChange={(e) => cambiar(e.target.value)}
-        className={`min-h-9 rounded-lg border bg-papel px-2.5 text-[13px] ${valor ? 'border-acento text-acento' : 'border-linea text-tinta-2 hover:border-tinta-3'}`}>
+        className={`min-h-9 rounded-control border bg-papel px-2.5 text-[13px] ${valor ? 'border-acento text-acento' : 'border-linea text-tinta-2 hover:border-tinta-3'}`}>
         <option value="">{todos}</option>
         {opciones.map((o) => <option key={o} value={o}>{o}</option>)}
       </select>
@@ -181,13 +207,13 @@ function Buscador() {
       <label className="sr-only" htmlFor="buscar">Buscar indicador o responsable</label>
       <input id="buscar" ref={caja} type="search" value={q} placeholder="Buscar indicador o responsable" autoComplete="off"
         onChange={(e) => { setQ(e.target.value); setAbierto(true) }} onBlur={() => setTimeout(() => setAbierto(false), 150)}
-        className="min-h-9 w-60 rounded-lg border border-linea bg-lienzo px-3 text-[13px] text-tinta placeholder:text-tinta-3 focus:border-acento focus:bg-papel" />
+        className="min-h-9 w-60 rounded-control border border-linea bg-lienzo px-3 text-[13px] text-tinta placeholder:text-tinta-3 focus:border-acento focus:bg-papel" />
       {abierto && q.trim().length >= 2 && (
-        <div className="absolute right-0 top-11 z-40 max-h-80 w-80 overflow-y-auto rounded-xl border border-linea bg-papel p-1 text-tinta shadow-[0_12px_32px_rgba(16,32,51,0.18)]">
+        <div className="absolute right-0 top-11 z-40 max-h-80 w-80 overflow-y-auto rounded-tarjeta border border-linea bg-papel p-1 text-tinta shadow-flotante">
           {resultados.length === 0 && <p className="m-0 px-3 py-2 text-sm text-tinta-2">Ningún indicador con «{q}».</p>}
           {resultados.map((i) => (
             <button key={i.id} type="button" onMouseDown={() => { abrirIndicador(i.id); setQ(''); setAbierto(false) }}
-              className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-lienzo">
+              className="flex w-full flex-col items-start rounded-control px-3 py-2 text-left hover:bg-lienzo">
               <span className="text-[13px] font-medium">{i.nombre}</span>
               <span className="text-xs text-tinta-2">{i.responsable}, pestaña {i.pestana === 'Estrategia' ? 'Estrategia de TI' : i.pestana}</span>
             </button>
@@ -204,15 +230,19 @@ function Usuario({ nombre, roles, salir }: { nombre?: string; roles: string[]; s
   const principal = roles.includes('admin') ? 'admin' : roles.includes('aprobador') ? 'aprobador' : 'lector'
   return (
     <details className="relative">
-      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-[13px] text-tinta-2 hover:text-tinta">
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-control px-2 text-[13px] text-tinta-2 hover:text-tinta">
         <span className="flex size-7 items-center justify-center rounded-full bg-acento-suave text-xs font-semibold text-acento">{(nombre ?? '?').slice(0, 1)}</span>
         <span className="hidden max-w-36 truncate md:inline">{nombre}</span>
       </summary>
-      <div className="absolute right-0 top-11 z-40 flex w-56 flex-col gap-1 rounded-xl border border-linea bg-papel p-2 text-tinta shadow-[0_12px_32px_rgba(16,32,51,0.18)]">
+      <div className="absolute right-0 top-11 z-40 flex w-56 flex-col gap-1 rounded-tarjeta border border-linea bg-papel p-2 text-tinta shadow-flotante">
         <span className="px-2 pt-1 text-[13px] font-medium">{nombre}</span>
         <span className="px-2 pb-1 text-xs text-tinta-2">{ROL[principal]}</span>
-        <button type="button" onClick={() => navegar('/cuenta')} className="rounded-lg px-2 py-2 text-left text-[13px] hover:bg-lienzo">Cambiar contraseña</button>
-        <button type="button" onClick={salir} className="rounded-lg px-2 py-2 text-left text-[13px] hover:bg-lienzo">Cerrar sesión</button>
+        {roles.includes('admin') && (
+          <Link to="/admin" onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}
+            className="rounded-control px-2 py-2 text-left text-[13px] text-tinta no-underline hover:bg-lienzo">Administración</Link>
+        )}
+        <button type="button" onClick={() => navegar('/cuenta')} className="rounded-control px-2 py-2 text-left text-[13px] hover:bg-lienzo">Cambiar contraseña</button>
+        <button type="button" onClick={salir} className="rounded-control px-2 py-2 text-left text-[13px] hover:bg-lienzo">Cerrar sesión</button>
       </div>
     </details>
   )
