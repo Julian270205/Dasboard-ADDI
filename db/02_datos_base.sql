@@ -2,23 +2,23 @@
 SET search_path TO addi;
 
 INSERT INTO config_global (clave, valor, version, descripcion) VALUES
-('empresa', 'Addi', 'v1.2', 'Nombre en el encabezado'),
-('periodo_plan', 'BSC de TI 2027–2030', 'v1.2', 'Periodo del plan'),
-('corte_operativo', '2026-11-01', 'v1.2', 'Reloj operativo (S1): indicadores D a F e I'),
-('corte_plan', '2028-06-01', 'v1.2', 'Reloj del plan (S1): sección G, BSC ligado a hitos y riesgos residuales'),
-('corte_inicial_operativo', '2026-11-01', 'v1.2', 'Para volver al corte inicial en la presentación'),
-('corte_inicial_plan', '2028-06-01', 'v1.2', 'Para volver al corte inicial en la presentación'),
-('fin_horizonte', '2030-12-01', 'v1.2', 'El reloj se detiene aquí'),
-('semilla_maestra', '20261114', 'v1.2', 'Semilla maestra del generador'),
-('version_parametros', 'v1.2', 'v1.2', 'Versión vigente de parámetros'),
-('unidad_indices', 'Índice base 2026 = 100', 'v1.2', 'Costos y tiempos sin cifras absolutas'),
-('documento_fuente', 'Diagnósticos COBIT 2019 (13-nov-2026), BD del BSC (BD_Dashboard_TI_Addi.xlsx) y catálogo de generación', 'v1.2', 'Elemento 2 del encabezado'),
-('dias_vigencia', '45', 'v1.2', 'Elemento 3: días tras los cuales el dato se marca desactualizado'),
-('pausado', 'no', 'v1.2', 'El equipo puede pausar el reloj simulado'),
-('vista_defecto', 'escenario', 'v1.2', 'Vista con que abre el tablero: escenario (corte del plan) u hoy (corte operativo)'),
-('simulador_variabilidad', '0.028', 'v1.2', 'Desvío de los retrasos de las acciones (log), calibrado con plan_seguimiento'),
-('simulador_prob_termina', '1', 'v1.2', 'Probabilidad de que una acción termine (metas logrables: todas terminan)'),
-('simulador_semilla', '20261130', 'v1.2', 'Semilla del Monte Carlo del simulador');
+('empresa', 'Addi', 'v1.3', 'Nombre en el encabezado'),
+('periodo_plan', 'BSC de TI 2027–2030', 'v1.3', 'Periodo del plan'),
+('corte_operativo', '2026-11-01', 'v1.3', 'Reloj operativo (S1): indicadores D a F e I'),
+('corte_plan', '2028-06-01', 'v1.3', 'Reloj del plan (S1): sección G, BSC ligado a hitos y riesgos residuales'),
+('corte_inicial_operativo', '2026-11-01', 'v1.3', 'Para volver al corte inicial en la presentación'),
+('corte_inicial_plan', '2028-06-01', 'v1.3', 'Para volver al corte inicial en la presentación'),
+('fin_horizonte', '2030-12-01', 'v1.3', 'El reloj se detiene aquí'),
+('semilla_maestra', '20261114', 'v1.3', 'Semilla maestra del generador'),
+('version_parametros', 'v1.3', 'v1.3', 'Versión vigente de parámetros'),
+('unidad_indices', 'Índice base 2026 = 100', 'v1.3', 'Costos y tiempos sin cifras absolutas'),
+('documento_fuente', 'Diagnósticos COBIT 2019 (13-nov-2026), BD del BSC (BD_Dashboard_TI_Addi.xlsx) y catálogo de generación', 'v1.3', 'Elemento 2 del encabezado'),
+('dias_vigencia', '45', 'v1.3', 'Elemento 3: días tras los cuales el dato se marca desactualizado'),
+('pausado', 'no', 'v1.3', 'El equipo puede pausar el reloj simulado'),
+('vista_defecto', 'escenario', 'v1.3', 'Vista con que abre el tablero: escenario (corte del plan) u hoy (corte operativo)'),
+('simulador_variabilidad', '0.028', 'v1.3', 'Desvío de los retrasos de las acciones (log), calibrado con plan_seguimiento'),
+('simulador_prob_termina', '1', 'v1.3', 'Probabilidad de que una acción termine (metas logrables: todas terminan)'),
+('simulador_semilla', '20261130', 'v1.3', 'Semilla del Monte Carlo del simulador');
 
 INSERT INTO supuestos (id, supuesto, valor) VALUES
 ('S1', 'Fecha de corte. Dos relojes: operativo y del plan', 'Operativo: 2026-11 · Plan: 2028-06'),
