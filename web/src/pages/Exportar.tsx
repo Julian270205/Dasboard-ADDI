@@ -7,6 +7,7 @@ import { Cargando, EtiquetaDato, Semaforo } from '../components/ui'
 import { mes, num } from '../lib/formato'
 import { usePerfilLectura } from '../lib/perfil'
 import { ProveedorTablero, principales, useTablero, useTableroQuery } from '../lib/tablero'
+import { useForzarClaro } from '../lib/tema'
 import type { Vista } from '../lib/tipos'
 import Cobit from './Cobit'
 import Estrategia from './Estrategia'
@@ -26,6 +27,7 @@ export const PAGINAS: { id: string; texto: string; C: ComponentType }[] = [
 ]
 
 export default function Exportar() {
+  useForzarClaro()   // el PDF sale siempre en modo claro
   const [params] = useSearchParams()
   const pv = params.get('vista') ?? 'hoy'
   const vista = (pv === 'hoy' || pv === 'escenario' || /^\d{4}-\d{2}$/.test(pv) ? pv : 'hoy') as Vista

@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { ApiError, api, enviar } from '../lib/api'
 import { tieneRol, usePerfil, useSalir } from '../lib/auth'
+import { useTema } from '../lib/tema'
 import { PERSPECTIVAS, cuenta, pendientes, principales, useTablero } from '../lib/tablero'
 import { textoN8n, type EstadoN8n, type PropuestaDetalle, type Tablero, type Vista } from '../lib/tipos'
 import DialogoExportar from './DialogoExportar'
@@ -76,6 +77,7 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
             )}
             <button type="button" onClick={() => setExportar(true)} title="Exportar una o varias pestañas a PDF"
               className="min-h-9 rounded-control bg-acento px-3.5 text-[13px] font-semibold text-sobre-fuerte hover:bg-acento-fuerte">Exportar</button>
+            <BotonTema />
             <Usuario nombre={yo?.nombre} roles={yo?.roles ?? []} salir={salir} />
           </div>
         </div>
@@ -120,6 +122,26 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
     </header>
     {exportar && <DialogoExportar cerrar={() => setExportar(false)} />}
     </>
+  )
+}
+
+/** Sol o luna: alterna entre modo claro y oscuro y guarda la elección. */
+function BotonTema() {
+  const { tema, alternar } = useTema()
+  const oscuro = tema === 'oscuro'
+  return (
+    <button type="button" onClick={alternar} aria-label={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'} title={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+      className="flex size-10 items-center justify-center rounded-control border border-linea bg-papel text-tinta-2 hover:border-tinta-3 hover:text-tinta">
+      {oscuro ? (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      ) : (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+        </svg>
+      )}
+    </button>
   )
 }
 
