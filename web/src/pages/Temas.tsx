@@ -87,7 +87,7 @@ export function Datos() {
           <div className="flex flex-col gap-4">
             <Tarjeta titulo="Modelo operativo propuesto" descripcion="Hoy solo existe la Oficina de Protección de Datos (DS-03, el único criterio en nivel 3)" etiqueta="Por levantar">
               <dl className="m-0 grid grid-cols-[130px_1fr] gap-x-3 gap-y-2 text-[13px]">
-                <dt className="text-tinta-2">Comité de datos e IA</dt><dd className="m-0">Preside el CTO; CRO, DPO, Head of Data y Oficial de Cumplimiento. Aprueba políticas, prioriza la hoja de ruta y es el aprobador de APO14 (DG-01, DG-02, S-06).</dd>
+                <dt className="text-tinta-2">Comité de datos e IA</dt><dd className="m-0">Preside el CTO; CRO, DPO, Head of Data y Oficial de Cumplimiento. Aprueba políticas, prioriza la hoja de ruta y es el aprobador de APO14 (DG-01, DG-02).</dd>
                 <dt className="text-tinta-2">Dueños por dominio</dt><dd className="m-0">Riesgo y crédito (CRO), Comercios (VP Comercial), Finanzas y regulatorio (CFO), Producto y analítica (CPO).</dd>
                 <dt className="text-tinta-2">Custodios</dt><dd className="m-0">De negocio y técnicos, con matriz RACI: la evidencia que exige el nivel 3 de DG-01.</dd>
               </dl>
@@ -196,7 +196,7 @@ export function IA() {
   const decision: Record<string, [string, string]> = {
     scoring: [scoring, falta.join(', ') || 'Cumple las cuatro reglas'],
     antifraude: ['Con condiciones', 'Sin métricas propias en el catálogo: falta su ficha'],
-    llm: ['Con condiciones', 'En piloto: falta la política de uso aprobada (S-06)'],
+    llm: ['Con condiciones', 'En piloto: fuera del plan del scoring; su seguridad la cubre S-07'],
   }
   const color: Record<string, string> = { 'Sí': 'text-verde', 'Con condiciones': 'text-ambar', No: 'text-rojo' }
   const forma: Record<string, string> = { 'Sí': '●', 'Con condiciones': '▲', No: '■' }
@@ -209,7 +209,7 @@ export function IA() {
       ? { forma: 'rojo', texto: 'Gobernanza de IA bajo el compromiso del plan', valor: `${num(E.al_corte, 2)} / ${num(comp, 2)}`, abrir: () => abrirIndicador('38') }
       : { forma: (IND['38']?.estado?.semaforo ?? 'base') as Forma, texto: 'Gobernanza de IA al corte', valor: num(E.al_corte, 2), nota: `${franjaIA(E.al_corte)} · meta Intermedio (41 %) en sep 2028`, abrir: () => abrirIndicador('38') },
     ...bajo.slice(0, 2).map((p) => ({ clave: p.pilar, forma: 'amarillo' as Forma, texto: `Pilar más bajo: ${p.pilar}`, valor: `${num(p.al_corte_pct, 0)} %`, nota: `${p.preguntas} preguntas`, abrir: () => abrirDetalle('pilar', p.pilar) })),
-    { forma: 'info', texto: 'Avanzado (61–80 %) en dic 2030 requiere acciones 2029–2030 por definir', nota: 'Decisión pendiente del equipo' },
+    { forma: 'info', texto: 'Avanzado (61 %) depende del aviso de decisión automatizada (GIA-16, por aprobar)', nota: 'Sin él, el plan deja la evaluación en Intermedio alto (~60 %)', abrir: () => abrirDetalle('accion', 'GIA-16') },
   ]
   const mapa: Critico[] = D.modelos_ia.map((m) => {
     const [d, q] = decision[m.modelo_id] ?? ['Con condiciones', '—']
@@ -220,7 +220,7 @@ export function IA() {
 
   return (
     <Pagina titulo="Inteligencia artificial" descripcion={<>Organizada con las cuatro funciones del NIST AI RMF 1.0. La gobernanza de IA se mide con la evaluación formal de 29 preguntas ({fecha(E.fecha)}).</>}>
-      <Bloque id="ia.gobernar" ancla="gobernar" titulo="Gobernar" elementos="#38 y PI2.1" conclusion={`${NIST_TXT.Gobernar}. Al corte: ${num(E.al_corte, 2)} de 5 (${franjaIA(E.al_corte)}).`}
+      <Bloque id="ia.gobernar" ancla="gobernar" titulo="Gobernar" elementos="#38, PI2.1 y mitigación de la evaluación de impacto" conclusion={`${NIST_TXT.Gobernar}. Al corte: ${num(E.al_corte, 2)} de 5 (${franjaIA(E.al_corte)}).`}
         criticos={gob} contenido="Cifras clave · implementación por pilar (clic para ver cada brecha) · indicadores · acciones que suben la evaluación"
         destacado={
           <Tarjeta titulo="Trayectoria de la gobernanza de IA" descripcion="Franjas del informe: Básico hasta 40 %, Intermedio 41–60 %, Avanzado 61–80 %" etiqueta="Estimado">
@@ -230,8 +230,8 @@ export function IA() {
           </Tarjeta>}>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Tarjeta><Dato nombre="Gobernanza de IA al corte" valor={num(E.al_corte, 2)} nota={`${franjaIA(E.al_corte)}, ${num(20 * E.al_corte, 1)} % · línea base ${num(E.base, 2)}`} /></Tarjeta>
-          <Tarjeta><Dato nombre="Meta a mediano plazo" valor="Intermedio" nota="41–60 %: S-06 y S-07 suben 6 preguntas un escalón (sep 2028)" /></Tarjeta>
-          <Tarjeta><Dato nombre="Meta a largo plazo" valor="Avanzado" nota="61–80 % en dic 2030: requiere acciones de IA 2029–2030 por definir" /></Tarjeta>
+          <Tarjeta><Dato nombre="Meta del BSC" valor="Intermedio" nota="41 % en sep 2028. El plan de gobierno de IA (GIA-01 a GIA-15) lo cruza en jun 2027" /></Tarjeta>
+          <Tarjeta><Dato nombre="Con el plan completo" valor="Avanzado" nota="61 % desde jun 2028, con GIA-16 (aviso de decisión automatizada) y S-07" /></Tarjeta>
           <Tarjeta><Dato nombre="Pilar más bajo" valor={`${num(bajo[0]?.al_corte_pct, 0)} %`} nota={bajo[0]?.pilar} /></Tarjeta>
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -240,11 +240,10 @@ export function IA() {
             <Brechas max={100} unidad=" %" alSeleccionar={(p) => abrirDetalle('pilar', p)} filas={E.pilares.map((p) => ({ nombre: p.pilar, nota: `${p.preguntas} preguntas`, base: p.base_pct, actual: p.al_corte_pct }))} />
           </Tarjeta>
           <div className="flex flex-col gap-4">
-            <Indicadores ids={['38', 'PI2.1']} />
+            <Indicadores ids={['38', 'PI2.1', 'AIA']} />
             <Tarjeta titulo="Qué sube la gobernanza de IA" descripcion="Un escalón por pregunta (0 → 25 → 50 → 100 %) en la evaluación siguiente a la acción">
               <Tabla columnas={['Acción', 'Preguntas', 'Termina']} minimo={320} compacta>
                 {E.acciones.map((a) => <tr key={a.accion} onClick={() => abrirDetalle('accion', a.accion)} className="cursor-pointer hover:bg-lienzo"><td><b>{a.accion}</b> {D.plan.find((p) => p.codigo === a.accion)?.accion}</td><td className="tnum">{a.preguntas}</td><td className="tnum">{mes(a.fin)}</td></tr>)}
-                <tr><td colSpan={3} className="text-tinta-2">Para Avanzado faltan acciones 2029–2030 (decisión pendiente del equipo).</td></tr>
               </Tabla>
             </Tarjeta>
           </div>

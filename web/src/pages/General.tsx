@@ -165,6 +165,7 @@ function ParaTi() {
       <Link to="/admin" className="font-medium text-acento">Ir a Administración</Link>
     </div>
   )
+  if (clave === 'cro') return <ParaTiCro nombre={config.nombre} enfoque={config.enfoque} />
   const dom = config.dominio
   const mios = dom === 'EDM' ? pendientes(D) : pendientes(D).filter((p) => p.objetivo.startsWith(dom ?? '-'))
   const indMios = principales(D).filter((i) => i.estado?.semaforo === 'rojo' && (dom === 'EDM' || (i.cobit ?? []).some((c) => c.startsWith(dom ?? '-'))))
@@ -185,6 +186,34 @@ function ParaTi() {
         </Link>
       ))}
       {indMios.length > 0 && IND[indMios[0].id] && <span className="text-xs text-tinta-2">El primero: {indMios[0].nombre}</span>}
+    </div>
+  )
+}
+
+/** CRO: lo del scoring y del gobierno de IA. No aprueba niveles COBIT: su instancia decide sobre modelos y reglas de corte. */
+function ParaTiCro({ nombre, enfoque }: { nombre: string; enfoque: string }) {
+  const { D } = useTablero()
+  const ia = principales(D).filter((i) => i.pestana === 'IA')
+  const rojos = ia.filter((i) => i.estado?.semaforo === 'rojo')
+  const anticipadas = D.anticipadas.filter((a) => ia.some((i) => i.id === a.indicador))
+  const gia = D.plan.filter((a) => a.codigo.startsWith('GIA-') && !a.nueva)
+  const giaListas = gia.filter((a) => a.fase === 'Terminada').length
+  const E = D.evaluaciones.ia
+  const items = [
+    { n: rojos.length, t: rojos.length === 1 ? 'indicador de IA en rojo' : 'indicadores de IA en rojo', a: '/ia#medir' },
+    { n: anticipadas.length, t: anticipadas.length === 1 ? 'alerta anticipada de IA' : 'alertas anticipadas de IA', a: '/ia#medir' },
+    { n: `${giaListas}/${gia.length}`, t: 'acciones del plan de gobierno de IA terminadas', a: '/simulador' },
+    { n: num(E.al_corte, 2), t: `gobernanza de IA (${franjaIA(E.al_corte)})`, a: '/ia#gobernar' },
+  ]
+  return (
+    <div className="no-imprimir flex flex-wrap items-center gap-x-5 gap-y-2 rounded-tarjeta border border-acento/30 bg-acento-suave px-5 py-3 text-[13.5px]">
+      <span className="flex flex-col"><b>Para ti · {nombre}</b><span className="text-xs text-tinta-2">{enfoque}</span></span>
+      {items.map((x) => (
+        <Link key={x.t} to={x.a} className={`flex items-baseline gap-1.5 no-underline ${x.n === 0 ? 'text-tinta-3' : 'text-tinta'}`}>
+          <b className="cifra text-[18px]">{x.n}</b><span>{x.t}</span>
+        </Link>
+      ))}
+      {rojos[0] && <span className="text-xs text-tinta-2">El primero: {rojos[0].nombre}</span>}
     </div>
   )
 }

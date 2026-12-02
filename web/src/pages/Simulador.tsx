@@ -16,13 +16,18 @@ type ModoVista = Modo | 'pronostico'
 const MODOS: { id: ModoVista; etiqueta: string; desc: string }[] = [
   { id: 'dmma', etiqueta: 'Datos · DMMA', desc: 'DAMA-DMBOK2: 44 criterios. Un criterio sube a su objetivo en la evaluación trimestral siguiente al cierre de la acción del plan que lo cubre.' },
   { id: 'cobit', etiqueta: 'COBIT 2019', desc: 'Promedio de capacidad de los procesos evaluados. Un proceso sube un nivel por cada acción ligada que cierra, con tope en su objetivo.' },
+  { id: 'ia', etiqueta: 'IA · ISO 42001', desc: 'Plan de gobierno de IA del scoring (documento V1.0): 15 acciones en 3 fases desde ene 2027. Cada acción sube un escalón (0 → 25 → 50 → 100 %) las preguntas de la evaluación de 29 que cubre, en la evaluación trimestral en que ya cerró.' },
   { id: 'pronostico', etiqueta: 'Pronóstico por indicador', desc: 'Proyección hasta dic 2030 guardada por la API en el corte. El método se elige por backtest (MASE a 3 meses); la banda se abre con la distancia.' },
 ]
 
 const UMBRAL: Record<Modo, { valor: number; texto: string; min: number; max: number }> = {
   dmma: { valor: 2.5, texto: 'Nivel 3, Definido (2,5)', min: 1.4, max: 3.4 },
   cobit: { valor: 2.5, texto: 'Promedio 2,5', min: 1.9, max: 3.1 },
+  ia: { valor: 61, texto: 'Avanzado (61 %)', min: 30, max: 75 },
 }
+/** IA se lee en % (0 a 100); DMMA y COBIT en nivel (0 a 5). */
+const fmtModo = (modo: Modo, v: number | null | undefined) => (modo === 'ia' ? `${num(v, 1)} %` : num(v, 2))
+const NOMBRE: Record<Modo, string> = { dmma: 'la madurez de datos', cobit: 'la capacidad COBIT', ia: 'la evaluación de gobernanza de IA' }
 
 const METODO: Record<string, string> = { ultimo: 'Último valor', estacional: 'Mismo mes año anterior', holt: 'Holt amortiguado', poisson: 'Poisson (conteo)', plan: 'Depende del plan' }
 const pct = (p: number | null | undefined) => (p == null ? '—' : `${num(100 * p, 0)} %`)
@@ -54,7 +59,7 @@ export default function Simulador() {
 
 function ModoMonteCarlo({ sim, modo }: { sim: TSim; modo: Modo }) {
   const opciones = useMemo(() => mesesLectura(sim), [sim])
-  const fechaMeta = modo === 'dmma' ? sim.dmma.fecha_meta : sim.cobit.fecha_meta
+  const fechaMeta = modo === 'dmma' ? sim.dmma.fecha_meta : modo === 'cobit' ? sim.cobit.fecha_meta : sim.ia.fecha_meta
   const [lectura, setLectura] = useState(opciones.includes(fechaMeta) ? fechaMeta : opciones[opciones.length - 1])
   const [s, setS] = useState<Supuestos>({ probTermina: sim.prob_termina, variabilidad: sim.variabilidad, nuevas: true })
   const r = useMemo(() => simular(sim, modo, s), [sim, modo, s])
@@ -62,16 +67,18 @@ function ModoMonteCarlo({ sim, modo }: { sim: TSim; modo: Modo }) {
   const sens = useMemo(() => sensibilidad(sim, modo, s, k).slice(0, 8), [sim, modo, s, k])
   const u = UMBRAL[modo]
   const refs: Referencia[] = [
-    { valor: r.meta, texto: `Meta ${num(r.meta, 2)} · ${mes(r.fechaMeta)}`, color: 'var(--color-verde)' },
+    { valor: r.meta, texto: `${modo === 'ia' ? 'Intermedio' : 'Meta'} ${fmtModo(modo, r.meta)} · ${mes(r.fechaMeta)}`, color: 'var(--color-verde)' },
     { valor: u.valor, texto: u.texto, color: 'var(--color-ambar)', tipo: 'dotted' },
   ]
-  const tray = modo === 'dmma' ? sim.trayectorias['19'] : undefined
-  const escalones = tray ? { nombre: 'Meta escalonada #19', puntos: r.meses.map((m) => { const t = [...tray].reverse().find(([d]) => d <= m); return t ? t[1] : null }) } : undefined
-  const defecto = s.probTermina === sim.prob_termina && s.variabilidad === sim.variabilidad && s.nuevas
+  const tray = modo === 'dmma' ? sim.trayectorias['19'] : modo === 'ia' ? sim.trayectorias['38'] : undefined
+  const escala = modo === 'ia' ? 20 : 1
+  const escalones = tray ? { nombre: modo === 'ia' ? 'Compromiso del plan #38' : 'Meta escalonada #19', puntos: r.meses.map((m) => { const t = [...tray].reverse().find(([d]) => d <= m); return t ? t[1] * escala : null }) } : undefined
+  const defecto = s.probTermina === sim.prob_termina && s.variabilidad === sim.variabilidad && s.nuevas && !s.atrasoMl
+  const accionesIa = modo === 'ia' ? sim.acciones.filter((a) => sim.ia.preguntas.some((q) => q.acciones?.includes(a.codigo)) || a.codigo.startsWith('GIA-')) : []
   const { abrirDetalle } = useTablero()
 
   const pm = probMeta(r, k)
-  const crit: Critico[] = sens.slice(0, 4).map((x) => ({ clave: x.codigo, forma: x.perdida >= 0.05 ? 'rojo' : 'amarillo', texto: `${x.codigo} ${x.accion}`, valor: `−${num(x.perdida, 3)}`, nota: 'Puntos que se pierden en promedio por retraso o por no terminar', abrir: () => abrirDetalle('accion', x.codigo) }))
+  const crit: Critico[] = sens.slice(0, 4).map((x) => ({ clave: x.codigo, forma: x.perdida >= 0.05 ? 'rojo' : 'amarillo', texto: `${x.codigo} ${x.accion}`, valor: `−${modo === 'ia' ? num(x.perdida, 2) + ' pts' : num(x.perdida, 3)}`, nota: 'Puntos que se pierden en promedio por retraso o por no terminar', abrir: () => abrirDetalle('accion', x.codigo) }))
   return (
     <div className="flex flex-col gap-6">
       <Tarjeta>
@@ -81,22 +88,41 @@ function ModoMonteCarlo({ sim, modo }: { sim: TSim; modo: Modo }) {
             <SelectorMes id="lectura" opciones={opciones} valor={lectura} cambiar={setLectura} />
           </div>
           <p className="m-0 max-w-2xl text-[15px] leading-snug">
-            En <b>{mes(lectura, true)}</b>, {modo === 'dmma' ? 'la madurez de datos' : 'la capacidad COBIT'} llega a <b className="cifra">{num(r.p50[k], 2)}</b>
-            {' '}y alcanza la meta {num(r.meta, 2)} en <b>{num(10 * pm, 0)} de cada 10</b> futuros simulados.
+            En <b>{mes(lectura, true)}</b>, {NOMBRE[modo]} llega a <b className="cifra">{fmtModo(modo, r.p50[k])}</b>
+            {' '}y alcanza {modo === 'ia' ? 'Intermedio' : 'la meta'} ({fmtModo(modo, r.meta)}) en <b>{num(10 * pm, 0)} de cada 10</b> futuros simulados.
             {!defecto && <span className="text-ambar"> (prueba de estrés activa)</span>}
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Kpi titulo="Valor más probable" valor={num(r.p50[k], 2)} nota={`8 de 10 futuros: ${num(r.p10[k], 2)} a ${num(r.p90[k], 2)}`} />
-          <Kpi titulo={`Prob. de llegar a la meta ${num(r.meta, 2)}`} valor={pct(pm)} nota={`La meta se mide en ${mes(fechaMeta)}`} />
-          <Kpi titulo={`Prob. de ${u.texto}`} valor={pct(probSobre(r, k, u.valor))} nota={`Techo del plan: ${num(r.techo, 2)} si todo termina a tiempo`} />
+          <Kpi titulo="Valor más probable" valor={fmtModo(modo, r.p50[k])} nota={`8 de 10 futuros: ${fmtModo(modo, r.p10[k])} a ${fmtModo(modo, r.p90[k])}`} />
+          <Kpi titulo={`Prob. de llegar a ${modo === 'ia' ? 'Intermedio' : 'la meta'} (${fmtModo(modo, r.meta)})`} valor={pct(pm)} nota={`${modo === 'ia' ? 'Meta del BSC' : 'La meta se mide'} en ${mes(fechaMeta)}`} />
+          <Kpi titulo={`Prob. de ${u.texto}`} valor={pct(probSobre(r, k, u.valor))} nota={`Techo del plan: ${fmtModo(modo, r.techo)} si todo termina a tiempo`} />
         </div>
       </Tarjeta>
-      <Tarjeta titulo={modo === 'dmma' ? 'Madurez DMMA esperada' : 'Capacidad COBIT promedio esperada'} etiqueta="Simulado"
+      <Tarjeta titulo={modo === 'dmma' ? 'Madurez DMMA esperada' : modo === 'cobit' ? 'Capacidad COBIT promedio esperada' : 'Evaluación de gobernanza de IA esperada (29 preguntas)'} etiqueta="Simulado"
         pie="Línea: valor más probable (P50). Banda: 8 de cada 10 futuros (P10 a P90). La línea vertical es la fecha de lectura.">
         <Abanico titulo="Trayectoria simulada" periodos={r.meses} p10={r.p10} p50={r.p50} p90={r.p90} referencias={refs}
-          escalones={escalones} cursor={lectura} min={u.min} max={u.max} />
+          escalones={escalones} cursor={lectura} min={u.min} max={u.max} unidad={modo === 'ia' ? '%' : ''} />
       </Tarjeta>
+      {modo === 'ia' && (
+        <Tarjeta titulo="Acciones que mueven la evaluación" descripcion="Plan de gobierno de IA del scoring (GIA, mes 0 = ene 2027), el aviso de decisión automatizada (GIA-16, propuesta) y S-07. Clic para ver cada acción."
+          pie="Asignación de preguntas propuesta por el equipo: revisarla con quien llenó la evaluación de 29 preguntas.">
+          <Tabla columnas={['Acción', 'Responsable', 'Cierra', 'Preguntas']} minimo={760} compacta>
+            {accionesIa.map((a) => {
+              const qs = sim.ia.preguntas.filter((q) => q.acciones?.includes(a.codigo)).map((q) => Number(q.id.slice(3)))
+              const ml = /Machine Learning/.test(a.responsable)
+              return (
+                <tr key={a.codigo} onClick={() => abrirDetalle('accion', a.codigo)} className="cursor-pointer hover:bg-lienzo">
+                  <td><b>{a.codigo}</b> {a.accion}{a.nueva && <span className="ml-1 rounded-control border border-dashed border-acento px-1 text-[10px] text-acento">propuesta</span>}</td>
+                  <td className={ml ? 'font-semibold text-ambar' : ''}>{a.responsable}</td>
+                  <td className="tnum whitespace-nowrap">{mes(a.fin)}{ml && s.atrasoMl ? <span className="text-rojo"> +{s.atrasoMl} m</span> : null}</td>
+                  <td className="text-tinta-2">{qs.length ? qs.join(', ') : '—'}</td>
+                </tr>
+              )
+            })}
+          </Tabla>
+        </Tarjeta>
+      )}
       <Bloque id={`simulador.estres-${modo}`} ancla="estres" titulo="Prueba de estrés"
         conclusion="Los supuestos vienen calibrados con plan_seguimiento. Muévelos para ver qué pasa si las acciones no terminan o se atrasan."
         criticos={crit} vacio={`Con estos supuestos ninguna acción pone en riesgo la meta en ${mes(lectura)}`}
@@ -115,16 +141,22 @@ function ModoMonteCarlo({ sim, modo }: { sim: TSim; modo: Modo }) {
             </label>
             <label className="flex items-start gap-2 text-[13px]">
               <input type="checkbox" className="mt-0.5" checked={s.nuevas} onChange={(e) => setS({ ...s, nuevas: e.target.checked })} />
-              <span>Incluir las acciones nuevas de la propuesta (por aprobar). Sin ellas la meta no es alcanzable.</span>
+              <span>{modo === 'ia' ? 'Incluir el aviso de decisión automatizada (GIA-16, sección 5.2 del documento, por aprobar). Sin él la evaluación se queda en Intermedio alto.' : 'Incluir las acciones nuevas de la propuesta (por aprobar). Sin ellas la meta no es alcanzable.'}</span>
             </label>
-            {!defecto && <Boton onClick={() => setS({ probTermina: sim.prob_termina, variabilidad: sim.variabilidad, nuevas: true })}>Volver a los supuestos calibrados</Boton>}
+            {modo === 'ia' && (
+              <label className="flex items-start gap-2 text-[13px]">
+                <input type="checkbox" className="mt-0.5" checked={!!s.atrasoMl} onChange={(e) => setS({ ...s, atrasoMl: e.target.checked ? 4 : 0 })} />
+                <span>El líder de Machine Learning se atrasa 4 meses. Tiene 7 de las 15 acciones del plan (riesgo R9; su respaldo entra en N-01).</span>
+              </label>
+            )}
+            {!defecto && <Boton onClick={() => setS({ probTermina: sim.prob_termina, variabilidad: sim.variabilidad, nuevas: true, atrasoMl: 0 })}>Volver a los supuestos calibrados</Boton>}
           </Tarjeta>
           <Tarjeta titulo="Qué acciones ponen en riesgo la meta"
             descripcion="Puntos de índice que se pierden en promedio en la fecha elegida porque la acción se atrasa o no termina. Clic para ver la acción.">
             {sens.length ? (
               <Tabla columnas={['Acción', 'Pérdida esperada']} minimo={420} compacta>
                 {sens.map((x) => (
-                  <tr key={x.codigo} onClick={() => abrirDetalle('accion', x.codigo)} className="cursor-pointer hover:bg-lienzo"><td><b>{x.codigo}</b> <span className="text-tinta-2">{x.accion}</span></td><td className="tnum">−{num(x.perdida, 3)}</td></tr>
+                  <tr key={x.codigo} onClick={() => abrirDetalle('accion', x.codigo)} className="cursor-pointer hover:bg-lienzo"><td><b>{x.codigo}</b> <span className="text-tinta-2">{x.accion}</span></td><td className="tnum">−{modo === 'ia' ? `${num(x.perdida, 2)} pts` : num(x.perdida, 3)}</td></tr>
                 ))}
               </Tabla>
             ) : <p className="m-0 text-[13px] text-tinta-2">Ninguna acción resta puntaje con estos supuestos en {mes(lectura)}. Baja la probabilidad o sube la variabilidad para ver cuáles pesan más.</p>}
