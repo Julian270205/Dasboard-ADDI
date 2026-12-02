@@ -62,8 +62,8 @@ function ModoMonteCarlo({ sim, modo }: { sim: TSim; modo: Modo }) {
   const sens = useMemo(() => sensibilidad(sim, modo, s, k).slice(0, 8), [sim, modo, s, k])
   const u = UMBRAL[modo]
   const refs: Referencia[] = [
-    { valor: r.meta, texto: `Meta ${num(r.meta, 2)} · ${mes(r.fechaMeta)}`, color: '#1e7d4f' },
-    { valor: u.valor, texto: u.texto, color: '#b7791f', tipo: 'dotted' },
+    { valor: r.meta, texto: `Meta ${num(r.meta, 2)} · ${mes(r.fechaMeta)}`, color: 'var(--color-verde)' },
+    { valor: u.valor, texto: u.texto, color: 'var(--color-ambar)', tipo: 'dotted' },
   ]
   const tray = modo === 'dmma' ? sim.trayectorias['19'] : undefined
   const escalones = tray ? { nombre: 'Meta escalonada #19', puntos: r.meses.map((m) => { const t = [...tray].reverse().find(([d]) => d <= m); return t ? t[1] : null }) } : undefined

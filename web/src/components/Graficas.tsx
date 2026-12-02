@@ -1,16 +1,64 @@
 import ReactECharts from 'echarts-for-react'
+import { useMemo } from 'react'
 import { mes, num } from '../lib/formato'
 import { useTablero } from '../lib/tablero'
+import { useTemaActual } from '../lib/tema'
 import type { Indicador } from '../lib/tipos'
 import { mesesEntre } from './SelectorMes'
 
-const EJE = { color: '#4a5a6e', fontSize: 11, fontFamily: 'Inter' }
-const REJILLA = { lineStyle: { color: '#eef1f5' } }
-const TOOLTIP = { backgroundColor: '#102033', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12, fontFamily: 'Inter' }, padding: [8, 10] }
+// Paleta categórica (orden fijo por dominio, nunca cíclico): para series que no son estado. Estos son los valores del
+// modo claro; al pintar, cada color se cambia por el del mismo puesto en el tema visible (--serie-1 a --serie-5).
+export const SERIES = ['#0068FF', '#FF7A45', '#1BAF7A', '#E39A00', '#E87BA4']
+export const LINEA_PRINCIPAL = SERIES[0]
 
-// Paleta categórica validada (orden fijo, nunca cíclico): para series que no son estado.
-export const SERIES = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4']
-export const LINEA_PRINCIPAL = '#2a78d6'
+const FUENTE = 'Inter'
+
+/** Color con opacidad a partir de un hex de 6 dígitos (las variables del tema siempre lo son). */
+function alfa(hex: string, a: number) {
+  const h = hex.replace('#', '')
+  if (h.length !== 6) return hex
+  return `rgba(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}, ${a})`
+}
+
+/** Colores del tema visible, leídos de las variables CSS de index.css (:root en claro, html.dark en oscuro). */
+export function colores() {
+  const cs = getComputedStyle(document.documentElement)
+  const v = (n: string) => cs.getPropertyValue(n).trim()
+  const series = [1, 2, 3, 4, 5].map((k) => v(`--serie-${k}`) || SERIES[k - 1])
+  const acento = v('--acento'), oscuro = document.documentElement.classList.contains('dark')
+  return {
+    tinta: v('--tinta'), tinta2: v('--tinta-2'), tinta3: v('--tinta-3'), papel: v('--papel'), linea: v('--linea'), linea2: v('--linea-2'),
+    acento, verde: v('--verde'), ambar: v('--ambar'), rojo: v('--rojo'), sobreFuerte: v('--sobre-fuerte'), series,
+    banda: alfa(acento, Number(v('--banda-opacidad')) || 0.14),
+    rangoSano: alfa(v('--verde'), oscuro ? 0.12 : 0.08),
+    zonaAlerta: alfa(v('--rojo'), 0.12),
+    sombra: v('--sombra'),
+    /** Un color que llega por props: 'var(--color-x)' se lee del tema; uno de SERIES se cambia por el de su puesto. */
+    resolver(c: string | undefined, defecto: string) {
+      if (!c) return defecto
+      const m = /^var\((--[\w-]+)\)$/.exec(c)
+      if (m) return v(m[1]) || v(m[1].replace(/^--color-/, '--')) || defecto
+      const k = SERIES.findIndex((x) => x.toLowerCase() === c.toLowerCase())
+      return k >= 0 ? series[k] : c
+    },
+  }
+}
+type Colores = ReturnType<typeof colores>
+
+/** Colores del tema visible; cambian (y la gráfica se vuelve a pintar) cuando se alterna el tema. */
+function useColores(): [Colores, string] {
+  const tema = useTemaActual()
+  return [useMemo(() => colores(), [tema]), tema]
+}
+
+const estilos = (C: Colores) => ({
+  EJE: { color: C.tinta2, fontSize: 11, fontFamily: FUENTE },
+  REJILLA: { lineStyle: { color: C.linea2 } },
+  TOOLTIP: {
+    backgroundColor: C.papel, borderColor: C.linea, borderWidth: 1, textStyle: { color: C.tinta, fontSize: 12, fontFamily: FUENTE }, padding: [8, 10],
+    extraCssText: `box-shadow: 0 8px 24px ${C.sombra}; border-radius: 6px;`,
+  },
+})
 
 /**
  * Meta de un indicador en un mes, con la misma regla de addi.fn_meta: escalón de la trayectoria (#19, #38) o, si no,
@@ -51,6 +99,8 @@ export function useProyeccion(i: Indicador, mesesHistoria: number, hasta?: strin
 /** Mini serie: 24 meses reales, la proyección hasta dic 2030 (punteada) y la meta (gris punteada). */
 export function Mini({ i, alto = 40 }: { i: Indicador; alto?: number }) {
   const { hist, futuros, pron, meta } = useProyeccion(i, 24)
+  const [C] = useColores()
+  const principal = C.series[0]
   if (hist.length < 2) return <div style={{ height: alto }} />
   const w = 220, vs = hist.map((x) => +x[1])
   const fut = futuros.map((p) => pron.get(p)?.[2] ?? null)
@@ -64,11 +114,11 @@ export function Mini({ i, alto = 40 }: { i: Indicador; alto?: number }) {
   const kc = hist.length - 1
   return (
     <svg viewBox={`0 0 ${w} ${alto}`} width="100%" height={alto} preserveAspectRatio="none" aria-hidden="true">
-      <polyline points={linea(meta.map((v, k) => [k, v]))} fill="none" stroke="#7a8798" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-      <line x1={X(kc)} x2={X(kc)} y1="0" y2={alto} stroke="#dde3ea" vectorEffect="non-scaling-stroke" />
-      <polyline points={linea(vs.map((v, k) => [k, v]))} fill="none" stroke={LINEA_PRINCIPAL} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      {fut.some((v) => v != null) && <polyline points={linea([[kc, vs[kc]], ...fut.map((v, k) => [kc + 1 + k, v] as [number, number | null])])} fill="none" stroke={LINEA_PRINCIPAL} strokeWidth="1.5" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
-      <circle cx={X(kc)} cy={Y(vs[kc])} r="3" fill={LINEA_PRINCIPAL} />
+      <polyline points={linea(meta.map((v, k) => [k, v]))} fill="none" stroke={C.tinta3} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+      <line x1={X(kc)} x2={X(kc)} y1="0" y2={alto} stroke={C.linea} vectorEffect="non-scaling-stroke" />
+      <polyline points={linea(vs.map((v, k) => [k, v]))} fill="none" stroke={principal} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      {fut.some((v) => v != null) && <polyline points={linea([[kc, vs[kc]], ...fut.map((v, k) => [kc + 1 + k, v] as [number, number | null])])} fill="none" stroke={principal} strokeWidth="1.5" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
+      <circle cx={X(kc)} cy={Y(vs[kc])} r="3" fill={principal} />
     </svg>
   )
 }
@@ -80,65 +130,73 @@ export function Linea({ series, meta, rango, unidad = '', alto = 240, etiquetasF
   series: SerieLinea[]; meta?: number | null; rango?: [number, number] | null; unidad?: string; alto?: number; etiquetasFinales?: boolean; titulo: string
 }) {
   const periodos = series[0]?.puntos.map((p) => p[0]) ?? []
+  const [C, tema] = useColores()
+  const { EJE, REJILLA, TOOLTIP } = estilos(C)
   const opcion = {
     aria: { enabled: true, label: { description: titulo } },
     grid: { left: 8, right: etiquetasFinales ? 52 : 16, top: series.length > 1 && !etiquetasFinales ? 30 : 14, bottom: 4, containLabel: true },
     tooltip: { trigger: 'axis', ...TOOLTIP, valueFormatter: (v: number) => `${num(v)}${unidad ? ' ' + unidad : ''}` },
     legend: series.length > 1 && !etiquetasFinales ? { top: 0, left: 0, icon: 'roundRect', itemWidth: 12, itemHeight: 4, textStyle: EJE } : undefined,
     xAxis: { type: 'category', data: periodos, boundaryGap: false, axisLabel: { ...EJE, formatter: (v: string) => mes(v), hideOverlap: true },
-             axisLine: { lineStyle: { color: '#dde3ea' } }, axisTick: { show: false } },
+             axisLine: { lineStyle: { color: C.linea } }, axisTick: { show: false } },
     yAxis: { type: 'value', scale: true, axisLabel: { ...EJE, formatter: (v: number) => num(v, 2) }, splitLine: REJILLA },
-    series: series.map((s, k) => ({
-      type: 'line', name: s.nombre, data: s.puntos.map((p) => p[1]), showSymbol: false, symbolSize: 7, smooth: false,
-      lineStyle: { width: 2, color: s.color, type: s.discontinua ? 'dashed' : 'solid' }, itemStyle: { color: s.color },
-      endLabel: etiquetasFinales ? { show: true, formatter: s.nombre, color: '#102033', fontSize: 11, fontFamily: 'Inter', fontWeight: 600 } : undefined,
-      markLine: k === 0 && meta != null ? { symbol: 'none', silent: true, lineStyle: { color: '#102033', type: 'dashed', width: 1 },
-        label: { formatter: `Meta ${num(meta)}`, position: 'insideEndTop', color: '#102033', fontSize: 11 }, data: [{ yAxis: meta }] } : undefined,
-      markArea: k === 0 && rango ? { silent: true, itemStyle: { color: 'rgba(30,125,79,0.08)' }, data: [[{ yAxis: rango[0] }, { yAxis: rango[1] }]] } : undefined,
-    })),
+    series: series.map((s, k) => {
+      const color = C.resolver(s.color, C.series[0])
+      return {
+        type: 'line', name: s.nombre, data: s.puntos.map((p) => p[1]), showSymbol: false, symbolSize: 7, smooth: false,
+        lineStyle: { width: 2, color, type: s.discontinua ? 'dashed' : 'solid' }, itemStyle: { color },
+        endLabel: etiquetasFinales ? { show: true, formatter: s.nombre, color: C.tinta, fontSize: 11, fontFamily: FUENTE, fontWeight: 600 } : undefined,
+        markLine: k === 0 && meta != null ? { symbol: 'none', silent: true, lineStyle: { color: C.tinta, type: 'dashed', width: 1 },
+          label: { formatter: `Meta ${num(meta)}`, position: 'insideEndTop', color: C.tinta, fontSize: 11 }, data: [{ yAxis: meta }] } : undefined,
+        markArea: k === 0 && rango ? { silent: true, itemStyle: { color: C.rangoSano }, data: [[{ yAxis: rango[0] }, { yAxis: rango[1] }]] } : undefined,
+      }
+    }),
   }
-  return <ReactECharts option={opcion} style={{ height: alto }} notMerge opts={{ renderer: 'svg' }} />
+  return <ReactECharts key={tema} option={opcion} style={{ height: alto }} notMerge opts={{ renderer: 'svg' }} />
 }
 
 /** Radar de madurez por dominio: nivel actual contra nivel objetivo (escala 0 a 5). */
 export function Radar({ ejes, actual, objetivo }: { ejes: string[]; actual: number[]; objetivo: number[] }) {
+  const [C, tema] = useColores()
+  const { EJE, TOOLTIP } = estilos(C)
   const opcion = {
     aria: { enabled: true, label: { description: `Madurez por dominio: ${ejes.map((e, k) => `${e} ${num(actual[k], 2)}`).join(', ')}` } },
     tooltip: { ...TOOLTIP, trigger: 'item' },
     legend: { bottom: 0, data: ['Nivel actual', 'Nivel objetivo'], icon: 'roundRect', itemWidth: 12, itemHeight: 4, textStyle: EJE },
     radar: {
       indicator: ejes.map((e, k) => ({ name: `${e}\n${num(actual[k], 2)}`, max: 5 })), radius: '64%', center: ['50%', '48%'], splitNumber: 5,
-      axisName: { color: '#102033', fontSize: 12, fontFamily: 'Inter', fontWeight: 600 },
-      splitLine: { lineStyle: { color: '#dde3ea' } }, splitArea: { show: false }, axisLine: { lineStyle: { color: '#dde3ea' } },
+      axisName: { color: C.tinta, fontSize: 12, fontFamily: FUENTE, fontWeight: 600 },
+      splitLine: { lineStyle: { color: C.linea } }, splitArea: { show: false }, axisLine: { lineStyle: { color: C.linea } },
     },
     series: [{ type: 'radar', symbolSize: 6, data: [
-      { name: 'Nivel actual', value: actual, lineStyle: { width: 2, color: LINEA_PRINCIPAL }, itemStyle: { color: LINEA_PRINCIPAL }, areaStyle: { color: 'rgba(42,120,214,0.14)' } },
-      { name: 'Nivel objetivo', value: objetivo, lineStyle: { width: 1.5, type: 'dashed', color: '#102033' }, itemStyle: { color: '#102033' }, symbol: 'none' },
+      { name: 'Nivel actual', value: actual, lineStyle: { width: 2, color: C.series[0] }, itemStyle: { color: C.series[0] }, areaStyle: { color: C.banda } },
+      { name: 'Nivel objetivo', value: objetivo, lineStyle: { width: 1.5, type: 'dashed', color: C.tinta }, itemStyle: { color: C.tinta }, symbol: 'none' },
     ] }],
   }
-  return <ReactECharts option={opcion} style={{ height: 290 }} notMerge opts={{ renderer: 'svg' }} />
+  return <ReactECharts key={tema} option={opcion} style={{ height: 290 }} notMerge opts={{ renderer: 'svg' }} />
 }
 
 /** Cuadrante importancia contra desempeño (escala ISACA: 1 = muy bien). Una burbuja por combinación. */
 export function Cuadrante({ celdas, alSeleccionar }: { celdas: { desempeno: number; importancia: number; codigos: string[] }[]; alSeleccionar: (c: string) => void }) {
+  const [C] = useColores()
   const W = 460, H = 320, gx = (v: number) => 64 + ((v - 1) / 3) * (W - 110), gy = (v: number) => H - 54 - ((v - 3) / 2) * (H - 110)
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Importancia contra desempeño de los objetivos COBIT">
-      <rect x={gx(2.5)} y={gy(5) - 32} width={gx(4) - gx(2.5) + 30} height={gy(4.5) - gy(5) + 32} rx="10" fill="#c23b2e" opacity=".07" />
-      <text x={gx(4) + 24} y={gy(5) - 18} textAnchor="end" fontSize="11" fill="#c23b2e" fontWeight="600">Muy importante y se hace regular</text>
-      {[3, 4, 5].map((v) => <g key={v}><line x1="52" x2={W - 12} y1={gy(v)} y2={gy(v)} stroke="#eef1f5" /><text x="44" y={gy(v) + 4} textAnchor="end" fontSize="11" fill="#4a5a6e">{v}</text></g>)}
-      {[1, 2, 3, 4].map((v) => <text key={v} x={gx(v)} y={H - 26} textAnchor="middle" fontSize="11" fill="#4a5a6e">{v}{v === 1 ? ' muy bien' : v === 4 ? ' mal' : ''}</text>)}
-      <text x="14" y={H / 2 - 20} fontSize="11" fill="#4a5a6e" transform={`rotate(-90 14 ${H / 2 - 20})`} textAnchor="middle">Importancia</text>
-      <text x={W / 2} y={H - 6} textAnchor="middle" fontSize="11" fill="#4a5a6e">Desempeño percibido</text>
+      <rect x={gx(2.5)} y={gy(5) - 32} width={gx(4) - gx(2.5) + 30} height={gy(4.5) - gy(5) + 32} rx="10" fill={C.zonaAlerta} />
+      <text x={gx(4) + 24} y={gy(5) - 18} textAnchor="end" fontSize="11" fill={C.rojo} fontWeight="600">Muy importante y se hace regular</text>
+      {[3, 4, 5].map((v) => <g key={v}><line x1="52" x2={W - 12} y1={gy(v)} y2={gy(v)} stroke={C.linea2} /><text x="44" y={gy(v) + 4} textAnchor="end" fontSize="11" fill={C.tinta2}>{v}</text></g>)}
+      {[1, 2, 3, 4].map((v) => <text key={v} x={gx(v)} y={H - 26} textAnchor="middle" fontSize="11" fill={C.tinta2}>{v}{v === 1 ? ' muy bien' : v === 4 ? ' mal' : ''}</text>)}
+      <text x="14" y={H / 2 - 20} fontSize="11" fill={C.tinta2} transform={`rotate(-90 14 ${H / 2 - 20})`} textAnchor="middle">Importancia</text>
+      <text x={W / 2} y={H - 6} textAnchor="middle" fontSize="11" fill={C.tinta2}>Desempeño percibido</text>
       {celdas.map((c) => {
         const alerta = c.importancia === 5 && c.desempeno >= 3, r = 10 + c.codigos.length * 1.8
         return (
           <g key={`${c.desempeno}-${c.importancia}`} className="cursor-pointer" onClick={() => alSeleccionar(c.codigos[0])}>
             <title>{`Importancia ${c.importancia}, desempeño ${c.desempeno}: ${c.codigos.join(', ')}`}</title>
-            <circle cx={gx(c.desempeno)} cy={gy(c.importancia)} r={r + 2} fill="#fff" />
-            <circle cx={gx(c.desempeno)} cy={gy(c.importancia)} r={r} fill={alerta ? '#c23b2e' : '#2a78d6'} />
-            <text x={gx(c.desempeno)} y={gy(c.importancia) + 4} textAnchor="middle" fontSize="12" fontWeight="600" fill="#fff">{c.codigos.length}</text>
-            <text x={gx(c.desempeno)} y={gy(c.importancia) + r + 13} textAnchor="middle" fontSize="10" fill="#4a5a6e">{c.codigos.slice(0, 4).join(' ')}{c.codigos.length > 4 ? ' …' : ''}</text>
+            <circle cx={gx(c.desempeno)} cy={gy(c.importancia)} r={r + 2} fill={C.papel} />
+            <circle cx={gx(c.desempeno)} cy={gy(c.importancia)} r={r} fill={alerta ? C.rojo : C.acento} />
+            <text x={gx(c.desempeno)} y={gy(c.importancia) + 4} textAnchor="middle" fontSize="12" fontWeight="600" fill={C.sobreFuerte}>{c.codigos.length}</text>
+            <text x={gx(c.desempeno)} y={gy(c.importancia) + r + 13} textAnchor="middle" fontSize="10" fill={C.tinta2}>{c.codigos.slice(0, 4).join(' ')}{c.codigos.length > 4 ? ' …' : ''}</text>
           </g>
         )
       })}
@@ -159,8 +217,10 @@ export function Abanico({ periodos, historia, p10, p50, p90, desde = 0, referenc
 }) {
   const ancho = p90.map((v, k) => (v == null || p10[k] == null ? null : (v as number) - (p10[k] as number)))
   const fmt = (v: number) => `${num(v)}${unidad ? ' ' + unidad : ''}`
+  const [C, tema] = useColores()
+  const { EJE, REJILLA, TOOLTIP } = estilos(C)
   const serieHist = historia ? [{
-    type: 'line', name: 'Real', data: historia, showSymbol: false, lineStyle: { width: 2, color: '#102033' }, itemStyle: { color: '#102033' }, z: 4,
+    type: 'line', name: 'Real', data: historia, showSymbol: false, lineStyle: { width: 2, color: C.tinta }, itemStyle: { color: C.tinta }, z: 4,
   }] : []
   const opcion = {
     aria: { enabled: true, label: { description: titulo } },
@@ -179,25 +239,28 @@ export function Abanico({ periodos, historia, p10, p50, p90, desde = 0, referenc
     legend: { top: 0, left: 0, icon: 'roundRect', itemWidth: 12, itemHeight: 4, textStyle: EJE,
               data: [...(historia ? ['Real'] : []), ...(p50.length ? ['Más probable'] : []), ...(escalones ? [escalones.nombre] : [])] },
     xAxis: { type: 'category', data: periodos, boundaryGap: false, axisLabel: { ...EJE, formatter: (v: string) => mes(v), hideOverlap: true },
-             axisLine: { lineStyle: { color: '#dde3ea' } }, axisTick: { show: false } },
+             axisLine: { lineStyle: { color: C.linea } }, axisTick: { show: false } },
     yAxis: { type: 'value', scale: min == null, min, max, axisLabel: { ...EJE, formatter: (v: number) => num(v, 2) }, splitLine: REJILLA },
     series: [
       { type: 'line', name: 'banda-base', data: p10, stack: 'banda', symbol: 'none', lineStyle: { opacity: 0 }, silent: true, tooltip: { show: false } },
       { type: 'line', name: 'banda', data: ancho, stack: 'banda', symbol: 'none', lineStyle: { opacity: 0 }, silent: true,
-        areaStyle: { color: 'rgba(46,91,218,0.16)' } },
+        areaStyle: { color: C.banda } },
       ...serieHist,
-      { type: 'line', name: 'Más probable', data: p50, showSymbol: false, lineStyle: { width: 2.5, color: '#2e5bda', type: historia ? 'dashed' : 'solid' },
-        itemStyle: { color: '#2e5bda' }, z: 5,
+      { type: 'line', name: 'Más probable', data: p50, showSymbol: false, lineStyle: { width: 2.5, color: C.acento, type: historia ? 'dashed' : 'solid' },
+        itemStyle: { color: C.acento }, z: 5,
         markLine: { symbol: 'none', silent: true, data: [
-          ...referencias.map((r) => ({ yAxis: r.valor, lineStyle: { color: r.color ?? '#c23b2e', type: r.tipo ?? 'dashed', width: 1.5 },
-            label: { formatter: r.texto, position: 'insideEndTop', color: r.color ?? '#c23b2e', fontSize: 11 } })),
-          ...(cursor ? [{ xAxis: cursor, lineStyle: { color: '#102033', type: 'solid', width: 1 }, label: { formatter: mes(cursor), color: '#102033', fontSize: 11 } }] : []),
+          ...referencias.map((r) => {
+            const color = C.resolver(r.color, C.rojo)
+            return { yAxis: r.valor, lineStyle: { color, type: r.tipo ?? 'dashed', width: 1.5 },
+              label: { formatter: r.texto, position: 'insideEndTop', color, fontSize: 11 } }
+          }),
+          ...(cursor ? [{ xAxis: cursor, lineStyle: { color: C.tinta, type: 'solid', width: 1 }, label: { formatter: mes(cursor), color: C.tinta, fontSize: 11 } }] : []),
         ] } },
       ...(escalones ? [{ type: 'line', name: escalones.nombre, data: escalones.puntos, step: 'end', showSymbol: false,
-        lineStyle: { width: 1.5, color: '#1e7d4f', type: 'dotted' }, itemStyle: { color: '#1e7d4f' } }] : []),
+        lineStyle: { width: 1.5, color: C.verde, type: 'dotted' }, itemStyle: { color: C.verde } }] : []),
     ],
   }
-  return <ReactECharts option={opcion} style={{ height: alto }} notMerge opts={{ renderer: 'svg' }} />
+  return <ReactECharts key={tema} option={opcion} style={{ height: alto }} notMerge opts={{ renderer: 'svg' }} />
 }
 
 /**
@@ -213,8 +276,8 @@ export function SerieConPronostico({ i, meses = 18, alto = 260, referencias = []
   const conAncla = (k: 1 | 2 | 3) => [...relleno<number>(Math.max(0, nH - 1)), ultimo, ...futuros.map((p) => pron.get(p)?.[k] ?? null)]
   const refs: Referencia[] = [...referencias]
   if (i.sentido === 'Rango' && i.rango_min != null && i.rango_max != null)
-    refs.push({ valor: +i.rango_min, texto: `Mínimo sano ${num(i.rango_min)}`, color: '#1e7d4f', tipo: 'dotted' }, { valor: +i.rango_max, texto: `Máximo sano ${num(i.rango_max)}`, color: '#1e7d4f', tipo: 'dotted' })
-  if (i.umbral_rojo != null) refs.push({ valor: +i.umbral_rojo, texto: `Alerta ${num(i.umbral_rojo)}`, color: '#c23b2e' })
+    refs.push({ valor: +i.rango_min, texto: `Mínimo sano ${num(i.rango_min)}`, color: 'var(--color-verde)', tipo: 'dotted' }, { valor: +i.rango_max, texto: `Máximo sano ${num(i.rango_max)}`, color: 'var(--color-verde)', tipo: 'dotted' })
+  if (i.umbral_rojo != null) refs.push({ valor: +i.umbral_rojo, texto: `Alerta ${num(i.umbral_rojo)}`, color: 'var(--color-rojo)' })
   return (
     <Abanico titulo={`${i.nombre}: historia y proyección a ${mes(periodos[periodos.length - 1] ?? '', true)}`} periodos={periodos} historia={[...hist.map((p) => +p[1]), ...relleno<number>(futuros.length)]}
       p10={hayPron ? conAncla(1) : []} p50={hayPron ? conAncla(2) : []} p90={hayPron ? conAncla(3) : []} desde={nH - 1}
