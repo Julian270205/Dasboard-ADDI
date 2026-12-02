@@ -377,6 +377,12 @@ SELECT json_build_object(
           FROM addi.objetivos_cobit o JOIN addi.procesos_madurez m ON m.objetivo = o.codigo AND m.version = 1
           JOIN addi.metas_madurez mm ON mm.objetivo = o.codigo),
       'fecha_meta', '2030-12'),
+  -- Gobernanza de IA: las 29 preguntas (0, 25, 50 o 100 %) y las acciones que suben cada una un escalón.
+  'ia', json_build_object(
+      'preguntas', (SELECT json_agg(json_build_object('id', e.criterio, 'pilar', e.area, 'valor', round(e.nivel * 20),
+            'acciones', (SELECT json_agg(ci.accion ORDER BY ci.accion) FROM addi.criterio_iniciativa ci WHERE ci.instrumento = 'IA' AND ci.criterio = e.criterio))
+            ORDER BY e.criterio) FROM addi.evaluaciones e WHERE e.instrumento = 'IA'),
+      'intermedio', 41, 'avanzado', 61, 'fecha_meta', '2028-09', 'fecha_avanzado', '2030-12'),
   'trayectorias', (SELECT json_object_agg(indicador_id, puntos) FROM (
         SELECT indicador_id, json_agg(json_build_array(to_char(desde, 'YYYY-MM'), meta) ORDER BY desde) AS puntos
         FROM addi.metas_trayectoria GROUP BY indicador_id) t)

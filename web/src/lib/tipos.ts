@@ -202,6 +202,7 @@ export interface Simulador {
   acciones: { codigo: string; accion: string; ruta: string; responsable: string; inicio: string; fin: string; mes_fin: number; nueva: boolean }[]
   dmma: { meta: number; base: number; fecha_meta: string; criterios: { id: string; area: string; ganancia: number; acciones: string[] }[] }
   cobit: { fecha_meta: string; procesos: { codigo: string; nombre: string; dominio: string; nivel: number; objetivo: number; acciones: string[] | null }[] }
+  ia: { intermedio: number; avanzado: number; fecha_meta: string; fecha_avanzado: string; preguntas: { id: string; pilar: string; valor: number; acciones: string[] | null }[] }
   trayectorias: Record<string, [string, number][]>
 }
 
