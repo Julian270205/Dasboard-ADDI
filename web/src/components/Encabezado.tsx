@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { ApiError, api, enviar } from '../lib/api'
 import { tieneRol, usePerfil, useSalir } from '../lib/auth'
 import { useTema } from '../lib/tema'
@@ -45,19 +45,24 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
     onError: (e) => aviso({ ok: false, texto: e instanceof ApiError ? e.message : 'No se pudo mover el reloj.' }),
   })
 
+  // Pestaña activa: fondo acento-suave, texto acento y línea inferior de 3px; las inactivas guardan el mismo borde, transparente
   const pestana = ({ isActive }: { isActive: boolean }) =>
-    `relative flex min-h-11 items-center gap-2 whitespace-nowrap px-3 text-[14px] no-underline transition-colors ${
-      isActive ? 'font-semibold text-tinta after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-barra after:bg-acento' : 'text-tinta-2 hover:text-tinta'}`
+    `flex min-h-11 items-center gap-2 whitespace-nowrap rounded-t-control border-b-[3px] px-3 text-[14px] no-underline transition-colors ${
+      isActive ? 'border-acento bg-acento-suave font-semibold text-acento' : 'border-transparent text-tinta-2 hover:bg-lienzo hover:text-tinta'}`
+  // «Mis aprobaciones»: chip de turno (durazno) para que se note que hay algo esperando a la persona
+  const turno = ({ isActive }: { isActive: boolean }) =>
+    `my-1.5 flex min-h-9 items-center gap-2 whitespace-nowrap rounded-control border-b-[3px] bg-turno px-3 text-[13.5px] font-semibold text-turno-tinta no-underline ${
+      isActive ? 'border-turno-tinta' : 'border-transparent hover:brightness-95'}`
 
   return (
     <>
-    <header className="no-imprimir sticky top-0 z-30 border-b border-linea bg-papel/95 backdrop-blur supports-[backdrop-filter]:bg-papel/85">
+    <header className="no-imprimir sticky top-0 z-30 border-b border-linea bg-papel">
       <div className="mx-auto flex max-w-[1440px] flex-col px-5 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-4 pb-2">
           <div className="flex items-center gap-3">
             <Marca />
             <div className="flex flex-col leading-tight">
-              <span className="text-[16px] font-semibold tracking-tight">{c.empresa ?? 'Addi'} <span className="font-normal text-tinta-2">Dashboard estratégico de TI</span></span>
+              <span className="cifra text-[17px] font-semibold tracking-tight">{c.empresa ?? 'Addi'} <span className="font-sans text-[16px] font-normal text-tinta-2">Dashboard estratégico de TI</span></span>
               <span className="text-xs text-tinta-3">{c.periodo_plan}</span>
             </div>
           </div>
@@ -91,9 +96,8 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
           ))}
           <span className="flex-1" />
           {esAprobador && (
-            <NavLink to="/aprobaciones" className={pestana}>Mis aprobaciones{porDecidir > 0 && <Insignia n={porDecidir} titulo="esperan tu decisión" fuerte />}</NavLink>
+            <NavLink to="/aprobaciones" className={turno}>Mis aprobaciones{porDecidir > 0 && <Insignia n={porDecidir} titulo="esperan tu decisión" fuerte />}</NavLink>
           )}
-          {esAdmin && <NavLink to="/admin" className={pestana}>Administración</NavLink>}
         </nav>
       </div>
       <div className="border-t border-linea bg-lienzo/60">
@@ -172,7 +176,7 @@ function SelectorVista({ cambiar, cortes, cargando }: { cambiar: (v: Vista) => v
 }
 
 function Insignia({ n, titulo, fuerte = false }: { n: number; titulo: string; fuerte?: boolean }) {
-  return <span title={`${n} ${titulo}`} className={`cifra rounded-control px-2 text-xs font-semibold ${fuerte ? 'bg-acento text-sobre-fuerte' : 'bg-lienzo text-tinta-2'}`}>{n}</span>
+  return <span title={`${n} ${titulo}`} className={`cifra rounded-control px-2 text-xs font-semibold ${fuerte ? 'bg-durazno text-sobre-durazno' : 'bg-papel text-tinta-2 ring-1 ring-linea'}`}>{n}</span>
 }
 
 function Selector({ etiqueta, valor, opciones, todos, cambiar }: { etiqueta: string; valor: string; opciones: string[]; todos: string; cambiar: (v: string) => void }) {
@@ -233,6 +237,10 @@ function Usuario({ nombre, roles, salir }: { nombre?: string; roles: string[]; s
       <div className="absolute right-0 top-11 z-40 flex w-56 flex-col gap-1 rounded-tarjeta border border-linea bg-papel p-2 text-tinta shadow-flotante">
         <span className="px-2 pt-1 text-[13px] font-medium">{nombre}</span>
         <span className="px-2 pb-1 text-xs text-tinta-2">{ROL[principal]}</span>
+        {roles.includes('admin') && (
+          <Link to="/admin" onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}
+            className="rounded-control px-2 py-2 text-left text-[13px] text-tinta no-underline hover:bg-lienzo">Administración</Link>
+        )}
         <button type="button" onClick={() => navegar('/cuenta')} className="rounded-control px-2 py-2 text-left text-[13px] hover:bg-lienzo">Cambiar contraseña</button>
         <button type="button" onClick={salir} className="rounded-control px-2 py-2 text-left text-[13px] hover:bg-lienzo">Cerrar sesión</button>
       </div>
