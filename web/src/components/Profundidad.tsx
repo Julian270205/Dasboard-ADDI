@@ -76,7 +76,7 @@ export function Bloque({ id, ancla, titulo, conclusion, criticos, vacio, conteni
   return (
     <section id={a} className="flex scroll-mt-48 flex-col gap-3">
       <div className="flex flex-col gap-0.5">
-        <h2 className="m-0 text-[19px] font-semibold tracking-tight">{titulo}{elementos && <span className="ml-2 text-xs font-normal text-tinta-3">{elementos}</span>}</h2>
+        <h2 className="m-0 border-l-[3px] border-acento pl-3 text-[19px] font-semibold tracking-tight">{titulo}{elementos && <span className="ml-2 text-xs font-normal text-tinta-3">{elementos}</span>}</h2>
         {conclusion && <p className="m-0 max-w-3xl text-[13.5px] text-tinta-2">{conclusion}</p>}
       </div>
       <div className={`grid grid-cols-1 gap-4 ${exportando ? '' : 'lg:grid-cols-[minmax(0,1fr)_300px]'}`}>
@@ -93,7 +93,7 @@ export function Bloque({ id, ancla, titulo, conclusion, criticos, vacio, conteni
               </span>
               <span aria-hidden="true" className={`mt-0.5 text-lg leading-none text-acento transition-transform ${abierto ? 'rotate-90' : ''}`}>›</span>
             </span>
-            {alertas > 0 && !abierto && <span className="w-fit rounded-control bg-rojo/10 px-2 py-0.5 text-xs font-semibold text-rojo">{alertas} {alertas === 1 ? 'punto requiere' : 'puntos requieren'} atención</span>}
+            {alertas > 0 && !abierto && <span className="w-fit rounded-control bg-fuera-fondo px-2 py-0.5 text-xs font-semibold text-rojo">{alertas} {alertas === 1 ? 'punto requiere' : 'puntos requieren'} atención</span>}
           </button>
         )}
       </div>

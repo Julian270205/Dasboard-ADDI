@@ -59,7 +59,7 @@ export function Seccion({ titulo, descripcion, elementos, acciones, children, id
     <section id={id} className="flex flex-col gap-4 scroll-mt-48">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 max-w-3xl flex-col gap-1">
-          <h2 className="m-0 text-[19px] font-semibold tracking-tight">{titulo} <Elementos n={elementos} /></h2>
+          <h2 className="m-0 border-l-[3px] border-acento pl-3 text-[19px] font-semibold tracking-tight">{titulo} <Elementos n={elementos} /></h2>
           {descripcion && <p className="m-0 text-[13.5px] text-tinta-2">{descripcion}</p>}
         </div>
         {acciones}
@@ -121,7 +121,7 @@ export function Boton({ variante = 'normal', className = '', ...p }: ButtonHTMLA
   const v = {
     normal: 'border border-linea bg-papel text-tinta hover:border-tinta-3',
     primario: 'border border-acento bg-acento text-sobre-fuerte hover:bg-acento-fuerte',
-    peligro: 'border border-rojo bg-papel text-rojo hover:bg-rojo/5',
+    peligro: 'border border-rojo bg-papel text-rojo hover:bg-fuera-fondo',
     fantasma: 'border border-transparent bg-transparent text-tinta-2 hover:text-tinta',
   }[variante]
   return <button type="button" {...p} className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-control px-3.5 text-[13.5px] font-medium disabled:cursor-not-allowed disabled:opacity-50 ${v} ${className}`} />
@@ -130,9 +130,9 @@ export function Boton({ variante = 'normal', className = '', ...p }: ButtonHTMLA
 export function Aviso({ tipo = 'info', children }: { tipo?: 'info' | 'ok' | 'error' | 'atencion'; children: ReactNode }) {
   const e = {
     info: 'border-linea bg-papel text-tinta-2',
-    ok: 'border-verde/30 bg-verde/5 text-verde',
-    error: 'border-rojo/30 bg-rojo/5 text-rojo',
-    atencion: 'border-ambar/40 bg-ambar/5 text-ambar',
+    ok: 'border-verde/30 bg-ok-fondo text-verde',
+    error: 'border-rojo/30 bg-fuera-fondo text-rojo',
+    atencion: 'border-ambar/40 bg-riesgo-fondo text-ambar',
   }[tipo]
   return <div role={tipo === 'error' ? 'alert' : 'status'} className={`rounded-control border px-4 py-3 text-[13.5px] ${e}`}>{children}</div>
 }

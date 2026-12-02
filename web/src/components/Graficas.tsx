@@ -305,7 +305,7 @@ export function Brechas({ filas, max, unidad = '', alSeleccionar }: {
             </span>
           </div>
           <div role="img" aria-label={`${f.nombre}: ${num(f.actual, 2)}${unidad} de ${num(f.objetivo ?? max, 2)}`} className="relative h-2.5 rounded-barra bg-linea-2">
-            <div className="absolute h-2.5 rounded-barra bg-n2" style={{ width: pct(f.actual) }} />
+            <div className="absolute h-2.5 rounded-barra bg-n2 dark:bg-n3" style={{ width: pct(f.actual) }} />
             <div className="absolute h-2.5 rounded-barra bg-acento" style={{ width: pct(f.base) }} />
             {f.objetivo != null && <div className="absolute -top-1 h-4.5 w-0.5 rounded bg-tinta" style={{ left: pct(f.objetivo) }} />}
           </div>
@@ -313,7 +313,7 @@ export function Brechas({ filas, max, unidad = '', alSeleccionar }: {
       ))}
       <p className="m-0 mt-2 flex flex-wrap gap-x-4 text-xs text-tinta-2">
         <span><span className="mr-1 inline-block h-2 w-3 rounded-barra bg-acento align-middle" />Línea base</span>
-        <span><span className="mr-1 inline-block h-2 w-3 rounded-barra bg-n2 align-middle" />Con las acciones terminadas al corte</span>
+        <span><span className="mr-1 inline-block h-2 w-3 rounded-barra bg-n2 dark:bg-n3 align-middle" />Con las acciones terminadas al corte</span>
         <span><span className="mr-1 inline-block h-3 w-0.5 rounded bg-tinta align-middle" /> Objetivo</span>
         {alSeleccionar && <span className="no-imprimir">Haz clic en una fila para ver la brecha</span>}
       </p>

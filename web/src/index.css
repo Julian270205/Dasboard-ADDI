@@ -151,6 +151,7 @@ body {
   font-size: 14px;
   line-height: 1.5;
   font-feature-settings: "tnum" 0;
+  accent-color: var(--color-acento);
 }
 h1, h2, h3 { font-family: var(--font-cifra); }
 .cifra { font-family: var(--font-cifra); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }

@@ -106,7 +106,7 @@ export default function Encabezado({ aviso }: { aviso: (t: { ok: boolean; texto:
           <span className={viejo ? 'text-rojo' : ''} title={c.documento_fuente}>
             {viejo ? 'Datos desactualizados' : 'Datos al día'}: generados hace {dias} {dias === 1 ? 'día' : 'días'}, parámetros {c.version_parametros}
           </span>
-          {c.pausado === 'si' && <span className="rounded-control bg-ambar/10 px-2 py-0.5 text-xs font-semibold text-ambar">Reloj en pausa</span>}
+          {c.pausado === 'si' && <span className="rounded-control bg-riesgo-fondo px-2 py-0.5 text-xs font-semibold text-ambar">Reloj en pausa</span>}
           {esAdmin && (
             <NavLink to="/admin#n8n" className={`no-underline ${estadoN8n.ok ? 'text-tinta-2' : 'font-semibold text-rojo'}`} title="Estado de la automatización (ver Administración)">
               <span aria-hidden="true" className={estadoN8n.ok ? 'text-verde' : 'text-rojo'}>{estadoN8n.ok ? '● ' : '■ '}</span>{estadoN8n.texto}

@@ -38,7 +38,7 @@ export default function Login() {
           <span className="text-lg font-semibold">Addi <span className="font-normal text-tinta-2">Dashboard estratégico de TI</span></span>
         </div>
         <div className="flex max-w-xl flex-col gap-5">
-          <p className="m-0 text-[44px] font-semibold leading-[1.08] tracking-tight">Gobierno de TI que se mide, se decide y queda escrito.</p>
+          <p className="m-0 font-cifra text-[44px] font-semibold leading-[1.08] tracking-tight">Gobierno de TI que se mide, se decide y queda escrito.</p>
           <p className="m-0 text-[15px] leading-relaxed text-tinta-2">Balanced Scorecard 2027–2030 y COBIT 2019 en un solo tablero. El flujo mensual propone; una persona con nombre aprueba.</p>
         </div>
         <span className="text-xs text-tinta-3">Equipo Nexus, Gobernanza y Servicios de TI.</span>

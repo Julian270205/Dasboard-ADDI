@@ -139,7 +139,7 @@ function Confirmacion({ id }: { id: string }) {
 }
 
 function Nivel({ titulo, n, resaltado }: { titulo: string; n: number | null; resaltado?: 'verde' | 'rojo' }) {
-  const color = resaltado === 'verde' ? 'border-verde bg-verde/5 text-verde' : resaltado === 'rojo' ? 'border-rojo bg-rojo/5 text-rojo' : 'border-linea bg-lienzo'
+  const color = resaltado === 'verde' ? 'border-verde bg-ok-fondo text-verde' : resaltado === 'rojo' ? 'border-rojo bg-fuera-fondo text-rojo' : 'border-linea bg-lienzo'
   return (
     <div className={`flex min-w-28 flex-col items-center rounded-tarjeta border px-5 py-3 ${color}`}>
       <span className="text-xs">{titulo}</span>
