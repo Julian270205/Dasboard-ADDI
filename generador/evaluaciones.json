@@ -1,0 +1,897 @@
+{
+ "dmma": {
+  "instrumento": "DMMA",
+  "fuente": "Matriz_Evaluacion_Madurez_DMMA_DMBOK2.xlsx",
+  "fecha": "2026-11-28",
+  "areas": [
+   {
+    "eje": "Eje Central",
+    "area": "Gobierno de Datos",
+    "peso": 0.15
+   },
+   {
+    "eje": "Planeación y Diseño",
+    "area": "Arquitectura de Datos",
+    "peso": 0.07
+   },
+   {
+    "eje": "Planeación y Diseño",
+    "area": "Modelamiento y Diseño",
+    "peso": 0.07
+   },
+   {
+    "eje": "Planeación y Diseño",
+    "area": "Almacenamiento y Operaciones",
+    "peso": 0.07
+   },
+   {
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Datos Maestros y de Referencia",
+    "peso": 0.1
+   },
+   {
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Integración e Interoperabilidad",
+    "peso": 0.07
+   },
+   {
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Bodegas de Datos y BI",
+    "peso": 0.08
+   },
+   {
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Documentos y Contenidos",
+    "peso": 0.06
+   },
+   {
+    "eje": "Actividades Fundamentales",
+    "area": "Seguridad de Datos",
+    "peso": 0.08
+   },
+   {
+    "eje": "Actividades Fundamentales",
+    "area": "Gestión de Metadatos",
+    "peso": 0.1
+   },
+   {
+    "eje": "Actividades Fundamentales",
+    "area": "Calidad de Datos",
+    "peso": 0.15
+   }
+  ],
+  "criterios": [
+   {
+    "id": "DG-01",
+    "eje": "Eje Central",
+    "area": "Gobierno de Datos",
+    "dimension": "Personas/Roles",
+    "pregunta": "¿Están formalmente designados y operando el Consejo de Gobierno de Datos, Data Owners y Data Stewards?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Directa+Indirecta] Existe una Oficina de Protección de Datos Personales (rol formal). Las ofertas piden gobierno de datos con RBAC y clasificación. No hay evidencia de Consejo de Gobierno, Data Owners ni Stewards."
+   },
+   {
+    "id": "DG-02",
+    "eje": "Eje Central",
+    "area": "Gobierno de Datos",
+    "dimension": "Proceso",
+    "pregunta": "¿Existen políticas corporativas aprobadas sobre propiedad, uso, calidad y ciclo de vida del dato?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Directa] Política de datos personales publicada y vigente, pero cubre solo datos personales; no hay política integral de propiedad, calidad y ciclo de vida del dato."
+   },
+   {
+    "id": "DG-03",
+    "eje": "Eje Central",
+    "area": "Gobierno de Datos",
+    "dimension": "Artefactos",
+    "pregunta": "¿Se mantiene un Glosario Empresarial de Negocio oficial con definiciones estandarizadas y aprobadas?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] No se encontró glosario empresarial público. Solo se evidencia un catálogo de tablas/eventos con dueños en marketing (indirecta)."
+   },
+   {
+    "id": "DG-04",
+    "eje": "Eje Central",
+    "area": "Gobierno de Datos",
+    "dimension": "Métricas",
+    "pregunta": "¿Se mide el cumplimiento de políticas de datos y el valor de negocio/ROI de las iniciativas de gobierno?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia pública de KPIs de cumplimiento de políticas ni ROI del gobierno de datos."
+   },
+   {
+    "id": "DA-01",
+    "eje": "Planeación y Diseño",
+    "area": "Arquitectura de Datos",
+    "dimension": "Artefactos",
+    "pregunta": "¿Existe un Modelo de Datos Empresarial (EDM) y mapas de flujo de datos de alto nivel actualizados?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Indirecta] Arquitectura Medallion (Bronze/Silver/Gold) sobre Databricks/Delta Lake. No hay Modelo de Datos Empresarial ni matriz CRUD públicos."
+   },
+   {
+    "id": "DA-02",
+    "eje": "Planeación y Diseño",
+    "area": "Arquitectura de Datos",
+    "dimension": "Proceso",
+    "pregunta": "¿Los nuevos proyectos tecnológicos pasan por una revisión obligatoria de arquitectura de datos?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Se evidencian revisiones de código y CI/CD, pero no una compuerta formal de arquitectura de datos."
+   },
+   {
+    "id": "DA-03",
+    "eje": "Planeación y Diseño",
+    "area": "Arquitectura de Datos",
+    "dimension": "Tecnología",
+    "pregunta": "¿Están definidos los estándares tecnológicos aprobados para almacenamiento, integración y analítica?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Indirecta] Stack consistente en las dos ofertas (Databricks, Delta Lake, Airflow, dbt, Git). No hay blueprint oficial publicado."
+   },
+   {
+    "id": "DA-04",
+    "eje": "Planeación y Diseño",
+    "area": "Arquitectura de Datos",
+    "dimension": "Métricas",
+    "pregunta": "¿Se mide el grado de reutilización de componentes de datos y la reducción de silos departamentales?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia de medición de reutilización ni de reducción de silos."
+   },
+   {
+    "id": "DM-01",
+    "eje": "Planeación y Diseño",
+    "area": "Modelamiento y Diseño",
+    "dimension": "Proceso",
+    "pregunta": "¿Se elaboran modelos conceptuales y lógicos antes de construir estructuras físicas en bases de datos?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] No hay evidencia de modelado conceptual/lógico previo a la construcción física."
+   },
+   {
+    "id": "DM-02",
+    "eje": "Planeación y Diseño",
+    "area": "Modelamiento y Diseño",
+    "dimension": "Artefactos",
+    "pregunta": "¿Existen estándares corporativos de nomenclatura y diccionarios técnicos de datos actualizados?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Indirecta] La oferta pide documentar fuentes, jobs, tablas e integraciones. No hay guía de nomenclatura pública."
+   },
+   {
+    "id": "DM-03",
+    "eje": "Planeación y Diseño",
+    "area": "Modelamiento y Diseño",
+    "dimension": "Personas/Roles",
+    "pregunta": "¿Los diseños de datos reciben validación de un especialista antes del despliegue a producción?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Indirecta] Flujos Git con PRs y revisiones de código; cambios con CI/CD automatizado."
+   },
+   {
+    "id": "DM-04",
+    "eje": "Planeación y Diseño",
+    "area": "Modelamiento y Diseño",
+    "dimension": "Métricas",
+    "pregunta": "¿Se audita la adherencia de las bases de datos productivas frente a los modelos lógicos aprobados?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia de auditorías de adherencia de esquemas productivos."
+   },
+   {
+    "id": "DSO-01",
+    "eje": "Planeación y Diseño",
+    "area": "Almacenamiento y Operaciones",
+    "dimension": "Proceso",
+    "pregunta": "¿Están formalizados y probados los procedimientos de backup, recuperación (RPO/RTO) y continuidad?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 4.0,
+    "evidencia": "[Supuesto] No hay DRP ni pruebas de restauración públicas. Solo se menciona uso de almacenamiento en la nube y runbooks (indirecta)."
+   },
+   {
+    "id": "DSO-02",
+    "eje": "Planeación y Diseño",
+    "area": "Almacenamiento y Operaciones",
+    "dimension": "Artefactos",
+    "pregunta": "¿Existen políticas ejecutables de retención, purga y archivado histórico por categoría de dato?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Directa] La política indica retención por 'tiempo necesario para las finalidades' y minimización cuando no se puede suprimir. No hay matriz de retención por categoría."
+   },
+   {
+    "id": "DSO-03",
+    "eje": "Planeación y Diseño",
+    "area": "Almacenamiento y Operaciones",
+    "dimension": "Tecnología",
+    "pregunta": "¿Se realiza monitoreo proactivo de rendimiento (tuning), capacidad y crecimiento de bases de datos?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Indirecta] Se piden dashboards de monitoreo, alertas y runbooks."
+   },
+   {
+    "id": "DSO-04",
+    "eje": "Planeación y Diseño",
+    "area": "Almacenamiento y Operaciones",
+    "dimension": "Métricas",
+    "pregunta": "¿Se miden y cumplen los Acuerdos de Nivel de Servicio (SLAs) de disponibilidad y tiempos de respuesta?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 4.0,
+    "evidencia": "[Indirecta] Se mencionan SLO/SLI y SLAs. No hay informes de cumplimiento públicos."
+   },
+   {
+    "id": "MDM-01",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Datos Maestros y de Referencia",
+    "dimension": "Artefactos",
+    "pregunta": "¿Están identificados los dominios maestros críticos y centralizados los catálogos de datos de referencia?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] No hay evidencia de catálogos maestros ni dominios maestros definidos. Solo se ve verificación biométrica de identidad del cliente."
+   },
+   {
+    "id": "MDM-02",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Datos Maestros y de Referencia",
+    "dimension": "Proceso",
+    "pregunta": "¿Existen reglas formales de coincidencia (Match), fusión (Merge) y supervivencia para el Golden Record?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia de reglas Match/Merge ni Golden Record."
+   },
+   {
+    "id": "MDM-03",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Datos Maestros y de Referencia",
+    "dimension": "Tecnología",
+    "pregunta": "¿Los sistemas transaccionales consumen los datos maestros desde una fuente autorizada única?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia de hub MDM ni fuente maestra única."
+   },
+   {
+    "id": "MDM-04",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Datos Maestros y de Referencia",
+    "dimension": "Métricas",
+    "pregunta": "¿Se monitorea continuamente la tasa de duplicidad y completitud en las entidades maestras críticas?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia de KPI de duplicidad o completitud de maestros."
+   },
+   {
+    "id": "DII-01",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Integración e Interoperabilidad",
+    "dimension": "Tecnología",
+    "pregunta": "¿Se utilizan herramientas y estándares de integración (ETL/ELT, CDC, APIs) en lugar de cargas manuales?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Indirecta] Pipelines automatizados con Airflow, patrones CDC y merge, e ingesta incremental. Evidencia indirecta, por eso se limita a nivel 2."
+   },
+   {
+    "id": "DII-02",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Integración e Interoperabilidad",
+    "dimension": "Artefactos",
+    "pregunta": "¿Existen contratos de interfaz (especificaciones de API/esquemas) versionados entre sistemas?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Indirecta] Se mencionan data contracts y evolución de esquemas."
+   },
+   {
+    "id": "DII-03",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Integración e Interoperabilidad",
+    "dimension": "Proceso",
+    "pregunta": "¿Los flujos de integración cuentan con manejo automatizado de errores, reintentos y control de cifras?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Indirecta] Scheduling con reintentos y backfills (Airflow) y detección de anomalías."
+   },
+   {
+    "id": "DII-04",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Integración e Interoperabilidad",
+    "dimension": "Métricas",
+    "pregunta": "¿Se mide la latencia, volumen y tasa de éxito de los procesos de intercambio de datos?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 4.0,
+    "evidencia": "[Indirecta] Dashboards de monitoreo y SLO/SLI. Meta de ≥99% de datos a tiempo en tablas clave."
+   },
+   {
+    "id": "DWBI-01",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Bodegas de Datos y BI",
+    "dimension": "Artefactos",
+    "pregunta": "¿Existe una arquitectura analítica gobernada (DW/Lakehouse) con dimensiones conformadas y KPIs certificados?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Indirecta] Lakehouse en Databricks con capa Gold. No hay catálogo de KPIs certificados público."
+   },
+   {
+    "id": "DWBI-02",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Bodegas de Datos y BI",
+    "dimension": "Proceso",
+    "pregunta": "¿Los requerimientos analíticos siguen un ciclo formal de validación funcional y conciliación de cifras?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia de ciclo formal de certificación de tableros. Solo hay pruebas y alertas en pipelines."
+   },
+   {
+    "id": "DWBI-03",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Bodegas de Datos y BI",
+    "dimension": "Personas/Roles",
+    "pregunta": "¿Los usuarios de negocio cuentan con autoservicio gobernado (Self-Service BI) y capacitación?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia de autoservicio BI gobernado ni capacitación."
+   },
+   {
+    "id": "DWBI-04",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Bodegas de Datos y BI",
+    "dimension": "Métricas",
+    "pregunta": "¿Se mide la adopción real de los tableros analíticos y el retiro de reportes duplicados u obsoletos?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia de medición de adopción de tableros ni depuración de reportes."
+   },
+   {
+    "id": "DCM-01",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Documentos y Contenidos",
+    "dimension": "Artefactos",
+    "pregunta": "¿Existe una taxonomía documental corporativa y Tablas de Retención Documental (TRD) aplicadas?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia de taxonomía documental ni TRD."
+   },
+   {
+    "id": "DCM-02",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Documentos y Contenidos",
+    "dimension": "Tecnología",
+    "pregunta": "¿Los documentos críticos (contratos, actas, soportes legales) residen en un gestor documental indexado?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Se publican contratos y T&C en el sitio, pero no hay evidencia de un gestor documental (ECM/DMS)."
+   },
+   {
+    "id": "DCM-03",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Documentos y Contenidos",
+    "dimension": "Proceso",
+    "pregunta": "¿Están definidos los flujos de control de versiones, firma electrónica/digital y disposición final?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Directa] Autorización y términos aceptados de forma digital, con política versionada por fecha. No hay procedimiento documentado de firma ni disposición final."
+   },
+   {
+    "id": "DCM-04",
+    "eje": "Habilitación y Mantenimiento",
+    "area": "Documentos y Contenidos",
+    "dimension": "Métricas",
+    "pregunta": "¿Se audita el tiempo de recuperación de soportes críticos y el cumplimiento de retención legal?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia de auditoría de recuperación de soportes ni de cumplimiento de retención legal."
+   },
+   {
+    "id": "DS-01",
+    "eje": "Actividades Fundamentales",
+    "area": "Seguridad de Datos",
+    "dimension": "Artefactos",
+    "pregunta": "¿Existe un esquema oficial de clasificación de datos (Pública, Interna, Confidencial, Restringida/Sensible)?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Indirecta] La oferta menciona clasificación de PII y DLP. No hay política de clasificación pública (Pública/Interna/Confidencial)."
+   },
+   {
+    "id": "DS-02",
+    "eje": "Actividades Fundamentales",
+    "area": "Seguridad de Datos",
+    "dimension": "Tecnología",
+    "pregunta": "¿Se aplican controles de acceso (RBAC), cifrado y enmascaramiento en ambientes no productivos?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 4.0,
+    "evidencia": "[Directa+Indirecta] La política cita medidas de seguridad del Art. 19 del Decreto 1377/2013 y uso de nube. La oferta menciona RBAC fino (Unity Catalog). No hay evidencia de cifrado ni masking."
+   },
+   {
+    "id": "DS-03",
+    "eje": "Actividades Fundamentales",
+    "area": "Seguridad de Datos",
+    "dimension": "Proceso",
+    "pregunta": "¿Se cumple la normativa vigente de privacidad y protección de datos personales (autorización y derechos)?",
+    "peso": 0.25,
+    "actual": 3.0,
+    "objetivo": 4.0,
+    "evidencia": "[Directa] Política publicada, autorización, Oficina de Protección de Datos designada, derechos del titular y plazos (10 días consultas, 15 reclamos). Falta verificar inscripción en el RNBD."
+   },
+   {
+    "id": "DS-04",
+    "eje": "Actividades Fundamentales",
+    "area": "Seguridad de Datos",
+    "dimension": "Métricas",
+    "pregunta": "¿Se realizan auditorías periódicas de accesos privilegiados e incidentes de exposición de datos?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 4.0,
+    "evidencia": "[Indirecta] La oferta menciona auditabilidad. No hay reportes públicos de auditoría de accesos ni métricas de incidentes."
+   },
+   {
+    "id": "MD-01",
+    "eje": "Actividades Fundamentales",
+    "area": "Gestión de Metadatos",
+    "dimension": "Tecnología",
+    "pregunta": "¿Cuenta la organización con un Catálogo de Datos centralizado que integre metadatos técnicos y de negocio?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Indirecta] Catálogo vía Unity Catalog y catálogo de tablas con dueños y reglas de aprobación."
+   },
+   {
+    "id": "MD-02",
+    "eje": "Actividades Fundamentales",
+    "area": "Gestión de Metadatos",
+    "dimension": "Artefactos",
+    "pregunta": "¿Está documentado el linaje de datos (Data Lineage) extremo a extremo para los activos críticos?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Ninguna oferta menciona linaje de datos."
+   },
+   {
+    "id": "MD-03",
+    "eje": "Actividades Fundamentales",
+    "area": "Gestión de Metadatos",
+    "dimension": "Proceso",
+    "pregunta": "¿La captura y actualización de metadatos está integrada en los procesos de desarrollo y despliegue?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 3.0,
+    "evidencia": "[Indirecta] Se pide documentar fuentes, jobs, tablas e integraciones dentro del flujo de trabajo, con CI/CD."
+   },
+   {
+    "id": "MD-04",
+    "eje": "Actividades Fundamentales",
+    "area": "Gestión de Metadatos",
+    "dimension": "Métricas",
+    "pregunta": "¿Se mide el porcentaje de activos críticos documentados con dueño, definición y linaje completo?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia de KPI de cobertura del catálogo."
+   },
+   {
+    "id": "DQ-01",
+    "eje": "Actividades Fundamentales",
+    "area": "Calidad de Datos",
+    "dimension": "Proceso",
+    "pregunta": "¿Se ejecuta perfilado de datos (Data Profiling) y análisis de causa raíz para remediar errores en origen?",
+    "peso": 0.25,
+    "actual": 1.0,
+    "objetivo": 3.0,
+    "evidencia": "[Supuesto] Sin evidencia de perfilado ni análisis de causa raíz. Solo se menciona detección de anomalías."
+   },
+   {
+    "id": "DQ-02",
+    "eje": "Actividades Fundamentales",
+    "area": "Calidad de Datos",
+    "dimension": "Artefactos",
+    "pregunta": "¿Existen reglas de calidad formalizadas y vinculadas a dimensiones DAMA (exactitud, completitud, unicidad)?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 4.0,
+    "evidencia": "[Indirecta] Se mencionan chequeos de calidad automatizados y data contracts. No hay repositorio de reglas con umbrales."
+   },
+   {
+    "id": "DQ-03",
+    "eje": "Actividades Fundamentales",
+    "area": "Calidad de Datos",
+    "dimension": "Tecnología",
+    "pregunta": "¿Se ejecutan controles automatizados de validación de calidad en puntos de captura e integración?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 4.0,
+    "evidencia": "[Indirecta] Pruebas y alertas en pipelines críticos y chequeos automatizados. La verificación biométrica en captura sugiere controles preventivos."
+   },
+   {
+    "id": "DQ-04",
+    "eje": "Actividades Fundamentales",
+    "area": "Calidad de Datos",
+    "dimension": "Métricas",
+    "pregunta": "¿Se publica un tablero periódico de salud de datos (Data Quality Scorecard) con seguimiento de tendencias?",
+    "peso": 0.25,
+    "actual": 2.0,
+    "objetivo": 4.0,
+    "evidencia": "[Indirecta] Hay una meta cuantitativa (≥99% de datos a tiempo), pero no un Data Quality Scorecard publicado."
+   }
+  ],
+  "iniciativas": [
+   {
+    "id": "DG-01",
+    "area": "Gobierno de Datos",
+    "iniciativa": "Comité y política de gobierno de datos",
+    "cubre": [
+     "DG-01",
+     "DG-02",
+     "DG-04"
+    ],
+    "peti": "IT001",
+    "horizonte": "Q2-Q3 - Estructural (4-9 meses)",
+    "sponsor": "CTO",
+    "entregable": "Acta del comité, RACI y política firmada"
+   },
+   {
+    "id": "MD-02",
+    "area": "Gestión de Metadatos",
+    "iniciativa": "Linaje y glosario en Unity Catalog",
+    "cubre": [
+     "DA-01",
+     "DG-03",
+     "DM-02",
+     "MD-01",
+     "MD-02",
+     "MD-03"
+    ],
+    "peti": "IT003",
+    "horizonte": "Q2-Q3 - Estructural (4-9 meses)",
+    "sponsor": "Líder de Datos",
+    "entregable": "Mapas de linaje y glosario aprobado"
+   },
+   {
+    "id": "DQ-02",
+    "area": "Calidad de Datos",
+    "iniciativa": "Reglas de calidad por dimensión DAMA",
+    "cubre": [
+     "DQ-01",
+     "DQ-02",
+     "DQ-03",
+     "DWBI-02"
+    ],
+    "peti": "IT003",
+    "horizonte": "Q2-Q3 - Estructural (4-9 meses)",
+    "sponsor": "Líder de Datos / CRO",
+    "entregable": "Repositorio de reglas y logs de controles"
+   },
+   {
+    "id": "DSO-01",
+    "area": "Almacenamiento y Operaciones",
+    "iniciativa": "DRP con RTO/RPO y pruebas de restauración",
+    "cubre": [
+     "DSO-01",
+     "DSO-03"
+    ],
+    "peti": "IT005",
+    "horizonte": "Q2-Q3 - Estructural (4-9 meses)",
+    "sponsor": "CTO / Infraestructura",
+    "entregable": "DRP aprobado y actas de pruebas"
+   },
+   {
+    "id": "DS-02",
+    "area": "Seguridad de Datos",
+    "iniciativa": "Cifrado, masking y DLP en ambientes no productivos",
+    "cubre": [
+     "DS-01",
+     "DS-02"
+    ],
+    "peti": "IT006",
+    "horizonte": "Q2-Q3 - Estructural (4-9 meses)",
+    "sponsor": "CISO",
+    "entregable": "Políticas de cifrado/masking y logs de DLP"
+   },
+   {
+    "id": "DS-04",
+    "area": "Seguridad de Datos",
+    "iniciativa": "Auditoría periódica de accesos privilegiados con SIEM",
+    "cubre": [
+     "DS-04"
+    ],
+    "peti": "IT006",
+    "horizonte": "Q2-Q3 - Estructural (4-9 meses)",
+    "sponsor": "CISO",
+    "entregable": "Reportes de auditoría y logs SIEM"
+   },
+   {
+    "id": "DS-03",
+    "area": "Seguridad de Datos",
+    "iniciativa": "RNBD, consentimientos y atención de solicitudes medida",
+    "cubre": [
+     "DS-03"
+    ],
+    "peti": "IT006",
+    "horizonte": "Q2-Q3 - Estructural (4-9 meses)",
+    "sponsor": "Oficina de Protección de Datos",
+    "entregable": "Registro RNBD e informe de PQR"
+   },
+   {
+    "id": "DA-02",
+    "area": "Arquitectura de Datos",
+    "iniciativa": "Blueprint y compuerta de arquitectura",
+    "cubre": [
+     "DA-02",
+     "DA-03",
+     "DM-01",
+     "DM-03"
+    ],
+    "peti": "IT007",
+    "horizonte": "Q2-Q3 - Estructural (4-9 meses)",
+    "sponsor": "Arquitectura / CTO",
+    "entregable": "Blueprint aprobado y checklist de pase"
+   },
+   {
+    "id": "DII-03",
+    "area": "Integración e Interoperabilidad",
+    "iniciativa": "Reconciliación automática y control de cifras en pipelines",
+    "cubre": [
+     "DII-01",
+     "DII-03"
+    ],
+    "peti": "IT002",
+    "horizonte": "Q2-Q3 - Estructural (4-9 meses)",
+    "sponsor": "Ingeniería de Datos",
+    "entregable": "Logs de reconciliación y alertas de fallo"
+   },
+   {
+    "id": "DQ-04",
+    "area": "Calidad de Datos",
+    "iniciativa": "Scorecard periódico de calidad de datos con umbrales",
+    "cubre": [
+     "DQ-04"
+    ],
+    "peti": "IT003",
+    "horizonte": "Q4-Q6 - Transformación (10-18 meses)",
+    "sponsor": "Líder de Datos",
+    "entregable": "Scorecard publicado mensualmente"
+   },
+   {
+    "id": "DSO-04",
+    "area": "Almacenamiento y Operaciones",
+    "iniciativa": "SLAs y SLOs reportados mensualmente",
+    "cubre": [
+     "DII-04",
+     "DSO-04"
+    ],
+    "peti": "IT008 a IT010",
+    "horizonte": "Q4-Q6 - Transformación (10-18 meses)",
+    "sponsor": "Infraestructura / Operaciones",
+    "entregable": "Informe mensual de cumplimiento de SLAs"
+   },
+   {
+    "id": "MDM-02",
+    "area": "Datos Maestros y de Referencia",
+    "iniciativa": "Golden Record cliente/comercio",
+    "cubre": [
+     "MDM-01",
+     "MDM-02",
+     "MDM-03",
+     "MDM-04"
+    ],
+    "peti": "IT009",
+    "horizonte": "Q4-Q6 - Transformación (10-18 meses)",
+    "sponsor": "Líder de Datos / VP Producto",
+    "entregable": "Reglas Match/Merge aprobadas y fuente única"
+   },
+   {
+    "id": "DCM-02",
+    "area": "Documentos y Contenidos",
+    "iniciativa": "Gestor documental con taxonomía y retención",
+    "cubre": [
+     "DCM-01",
+     "DCM-02",
+     "DCM-03",
+     "DSO-02"
+    ],
+    "peti": "IT010",
+    "horizonte": "Q4-Q6 - Transformación (10-18 meses)",
+    "sponsor": "Jurídica / Cumplimiento",
+    "entregable": "Plataforma ECM y TRD aprobadas"
+   },
+   {
+    "id": "DWBI-01",
+    "area": "Bodegas de Datos y BI",
+    "iniciativa": "Catálogo de KPIs certificados",
+    "cubre": [
+     "DWBI-01",
+     "DWBI-03",
+     "DWBI-04"
+    ],
+    "peti": "IT003",
+    "horizonte": "Q4-Q6 - Transformación (10-18 meses)",
+    "sponsor": "Líder de BI",
+    "entregable": "Catálogo de KPIs y modelo de gobernanza BI"
+   }
+  ]
+ },
+ "ia": {
+  "instrumento": "Gobernanza IA",
+  "fuente": "Evaluacion_Gobernanza_IA_Addi.pdf",
+  "fecha": "2026-11-29",
+  "preguntas": [
+   {
+    "n": 1,
+    "pregunta": "¿La empresa identifica y clasifica los sistemas de IA de alto riesgo según su impacto en usuarios o procesos críticos?",
+    "valor": 25
+   },
+   {
+    "n": 2,
+    "pregunta": "¿Existe una política formal de cumplimiento regulatorio y ético en el uso de IA?",
+    "valor": 25
+   },
+   {
+    "n": 3,
+    "pregunta": "¿Se monitorean los algoritmos de IA para detectar sesgos o errores en las decisiones?",
+    "valor": 50
+   },
+   {
+    "n": 4,
+    "pregunta": "¿La empresa tiene un protocolo para notificar incidentes relacionados con IA (fallos, ciberataques, errores de decisión)?",
+    "valor": 50
+   },
+   {
+    "n": 5,
+    "pregunta": "¿Existen roles definidos para la supervisión ética y legal del uso de IA?",
+    "valor": 50
+   },
+   {
+    "n": 6,
+    "pregunta": "¿Se mantiene un inventario actualizado de sistemas, modelos y fuentes de datos utilizados en IA?",
+    "valor": 25
+   },
+   {
+    "n": 7,
+    "pregunta": "¿Se exige a los proveedores de IA demostrar cumplimiento con requisitos regulatorios y de seguridad?",
+    "valor": 50
+   },
+   {
+    "n": 8,
+    "pregunta": "¿Existe un plan de ciberseguridad específico que contemple los sistemas de IA?",
+    "valor": 25
+   },
+   {
+    "n": 9,
+    "pregunta": "¿La dirección revisa y aprueba los riesgos regulatorios asociados a IA?",
+    "valor": 25
+   },
+   {
+    "n": 10,
+    "pregunta": "¿Se aplican controles de acceso diferenciados a los entornos de entrenamiento y despliegue de IA?",
+    "valor": 50
+   },
+   {
+    "n": 11,
+    "pregunta": "¿Los datos de entrenamiento de IA están protegidos contra alteraciones o fugas de información?",
+    "valor": 50
+   },
+   {
+    "n": 12,
+    "pregunta": "¿Se realizan auditorías o pruebas de vulnerabilidad a los sistemas de IA?",
+    "valor": 25
+   },
+   {
+    "n": 13,
+    "pregunta": "¿Existe plan de respaldo y recuperación de modelos ante incidentes o pérdida de datos?",
+    "valor": 50
+   },
+   {
+    "n": 14,
+    "pregunta": "¿El personal recibe capacitación en ciberseguridad aplicada a IA?",
+    "valor": 25
+   },
+   {
+    "n": 15,
+    "pregunta": "¿Se utilizan herramientas automatizadas para monitorear amenazas en sistemas de IA?",
+    "valor": 50
+   },
+   {
+    "n": 16,
+    "pregunta": "¿Existen políticas de actualización y parcheo de seguridad para modelos IA?",
+    "valor": 50
+   },
+   {
+    "n": 17,
+    "pregunta": "¿Existe una estrategia formal de adopción de IA alineada con los objetivos del negocio?",
+    "valor": 50
+   },
+   {
+    "n": 18,
+    "pregunta": "¿Se evalúan los riesgos en cada proyecto de IA antes de su despliegue?",
+    "valor": 25
+   },
+   {
+    "n": 19,
+    "pregunta": "¿Se miden los resultados de IA mediante indicadores de desempeño (KPIs)?",
+    "valor": 50
+   },
+   {
+    "n": 20,
+    "pregunta": "¿Se actualizan los modelos de IA según cambios en los datos o el contexto operativo?",
+    "valor": 25
+   },
+   {
+    "n": 21,
+    "pregunta": "¿Existe comité o figura formal encargada de la gobernanza de IA?",
+    "valor": 25
+   },
+   {
+    "n": 22,
+    "pregunta": "¿Los proyectos de IA cuentan con ciclo de vida documentado (planeación, despliegue, monitoreo, retiro)?",
+    "valor": 50
+   },
+   {
+    "n": 23,
+    "pregunta": "¿Los resultados de la IA son comprensibles y explicables para usuarios no técnicos?",
+    "valor": 25
+   },
+   {
+    "n": 24,
+    "pregunta": "¿La empresa informa claramente al usuario cuando interactúa con un sistema de IA?",
+    "valor": 50
+   },
+   {
+    "n": 25,
+    "pregunta": "¿Se utilizan herramientas o reportes explicativos (SHAP, LIME, etc.) para interpretar decisiones algorítmicas?",
+    "valor": 50
+   },
+   {
+    "n": 26,
+    "pregunta": "¿Existen registros auditables de las decisiones automatizadas tomadas por IA?",
+    "valor": 50
+   },
+   {
+    "n": 27,
+    "pregunta": "¿La empresa aplica los lineamientos del CONPES 4144 en su estrategia de IA?",
+    "valor": 25
+   },
+   {
+    "n": 28,
+    "pregunta": "¿Participa la empresa en programas públicos de formación o adopción ética de IA?",
+    "valor": 0
+   },
+   {
+    "n": 29,
+    "pregunta": "¿Promueve la organización el uso ético, inclusivo y sostenible de la IA?",
+    "valor": 25
+   }
+  ]
+ }
+}

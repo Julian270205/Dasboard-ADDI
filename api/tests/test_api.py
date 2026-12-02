@@ -77,8 +77,64 @@ def test_tablero_exige_sesion(datos):
 
 def test_tablero_trae_el_json_de_julian(datos):
     d = entrar("lector@test.co").get("/api/v1/tablero").json()
-    assert len(d["indicadores"]) == 60 and len(d["plan"]) == 22 and len(d["riesgos"]) == 11
+    # 58 indicadores (sin las series auxiliares 19a-d y 38a-d, con 6 de gobierno de datos), 22 acciones del BSC + 9 de la propuesta
+    assert len(d["indicadores"]) == 58 and len(d["plan"]) == 31 and len(d["riesgos"]) == 11
     assert d["config"]["corte_operativo"] == "2026-11-01"
+    assert d["evaluaciones"]["dmma"]["base"] == 1.565 and d["evaluaciones"]["ia"]["preguntas"] == 29
+
+
+def test_una_sola_fecha_por_vista(datos):
+    """Error 1 de la propuesta: toda la pantalla queda en la misma fecha, también el plan y las alertas."""
+    c = entrar("lector@test.co")
+    for vista, corte in (("hoy", "2026-11"), ("escenario", "2028-06")):
+        d = c.get(f"/api/v1/tablero?vista={vista}").json()
+        assert d["vista"] == vista and d["cortes"]["vigente"] == corte
+        periodos = {i["estado"]["periodo"][:7] for i in d["indicadores"] if i["estado"]}
+        assert periodos == {corte}
+        assert all(a["corte"] == corte for a in d["alertas"])
+    assert c.get("/api/v1/tablero?vista=otra").status_code == 422
+
+
+def test_corte_por_mes_hasta_2030(datos):
+    """El lector elige cualquier mes entre hoy y dic 2030: todo queda en ese mes, con su pronóstico."""
+    c = entrar("lector@test.co")
+    for mes in ("2027-03", "2030-12"):
+        d = c.get(f"/api/v1/tablero?vista={mes}").json()
+        assert d["cortes"]["vigente"] == mes and d["cortes"]["hasta"] == "2030-12"
+        assert {i["estado"]["periodo"][:7] for i in d["indicadores"] if i["estado"]} == {mes}
+        assert all(i["pronostico"] is not None for i in d["indicadores"] if i["principal"])
+    for fuera in ("2026-10", "2031-01", "2027-13"):
+        assert c.get(f"/api/v1/tablero?vista={fuera}").status_code == 422
+
+
+def test_linea_base_antes_del_compromiso(datos):
+    """Error 2: en nov 2026 los indicadores del BSC no salen verdes por valer su línea base (meta 0)."""
+    d = entrar("lector@test.co").get("/api/v1/tablero?vista=hoy").json()
+    est = {i["id"]: i["estado"]["semaforo"] for i in d["indicadores"] if i["estado"]}
+    assert est["PI2.2"] == "base" and est["PI1.1"] == "base" and est["38"] == "base"
+    assert not any(p["objetivo"] == "APO04" and p["regla"] == "Subir nivel" for p in d["propuestas"])
+
+
+def test_simulador_llega_a_las_metas(datos):
+    s = entrar("lector@test.co").get("/api/v1/simulador").json()
+    fin = {a["codigo"]: a["mes_fin"] for a in s["acciones"]}
+    total = sum(c["ganancia"] for c in s["dmma"]["criterios"])
+    assert abs(s["dmma"]["base"] + total - s["dmma"]["meta"]) < 1e-3
+    assert all(c["acciones"] for c in s["dmma"]["criterios"])          # ningún criterio con brecha queda sin acción
+    procesos = s["cobit"]["procesos"]
+    al_final = sum(min(max(p["objetivo"], p["nivel"]), p["nivel"] + sum(1 for a in (p["acciones"] or []) if fin.get(a, 999) <= 49))
+                   for p in procesos) / len(procesos)
+    meta = sum(max(p["objetivo"], p["nivel"]) for p in procesos) / len(procesos)
+    assert al_final >= meta - 1e-9                                       # COBIT llega a su objetivo en dic 2030
+
+
+def test_pronostico_guardado_y_anticipadas(datos):
+    d = entrar("lector@test.co").get("/api/v1/tablero?vista=hoy").json()
+    pron = {i["id"]: i["pronostico"] for i in d["indicadores"] if i["principal"]}
+    assert all(p is not None for p in pron.values())
+    assert pron["22"]["metodo"] != "plan" and pron["22"]["puntos"][-1][0][:7] == "2030-12"
+    assert pron["19"]["metodo"] == "plan"
+    assert all(a["prob_rojo_3m"] >= 0.5 and a["etiqueta"] == "Pronóstico" for a in d["anticipadas"])
 
 
 def test_csrf_obligatorio(datos):

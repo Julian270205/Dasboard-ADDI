@@ -7,6 +7,7 @@ Los datos simulados NO son datos de Addi: demuestran la lógica del tablero.
 """
 import hashlib, json, math, sys
 from datetime import date
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 import numpy as np
 import catalogo as C
@@ -54,6 +55,7 @@ campana = lambda m: m.month in P["calendario"]["campana"]
 cierre = lambda m: m.month in P["calendario"]["cierres_sfc"]
 
 NIVEL = {c["objetivo"]: c["nivel"] for c in D["control"]}
+NIVEL_APO14 = 2                              # DMMA 1,57 -> nivel descriptivo «2 - Repetible» de la matriz
 def M(*procesos):
     """Factor de madurez M = 1,6 − 0,3 × nivel promedio de los procesos."""
     return P["madurez"]["a"] - P["madurez"]["b"] * float(np.mean([NIVEL[p] for p in procesos]))
@@ -81,6 +83,49 @@ def hitos(m, puntos):
         if m <= b: return va + (vb - va) * meses_entre(a, m) / meses_entre(a, b)
     return puntos[-1][1]
 clamp = lambda x, a, b: max(a, min(b, x))
+def redondear(v, n):
+    """Redondeo comercial (mitad hacia arriba), el mismo de round() en PostgreSQL: 1,565 -> 1,57."""
+    return float(Decimal(repr(round(v, 6))).quantize(Decimal(1).scaleb(-n), rounding=ROUND_HALF_UP))
+
+# ---------------------------------------------------------------- evaluaciones formales (DMMA y gobernanza de IA)
+EV = C.EVAL
+def atras(m, n):
+    for _ in range(n): m = date(m.year - (m.month == 1), (m.month - 2) % 12 + 1, 1)
+    return m
+def trimestre(m):
+    """Evaluación trimestral vigente en el mes m: último cierre de trimestre (mar, jun, sep, dic) hasta m."""
+    return atras(m, m.month % 3)
+TODAS = {a[0]: (ym(a[6]) if a[6] else None, ym(a[7]) if a[7] else None) for a in C.INICIATIVAS}
+def termino(cod, t):
+    """La acción ya terminó en la evaluación del mes t (su mes de fin es t o anterior)."""
+    fin = TODAS.get(cod, (None, None))[1]
+    return fin is not None and fin <= t
+PESO_AREA = {a["area"]: a["peso"] for a in EV["dmma"]["areas"]}
+CRIT = EV["dmma"]["criterios"]
+CUBRE = {}                                  # criterio -> [(iniciativa DMMA, acción del plan)]
+for ini in EV["dmma"]["iniciativas"]:
+    for c in ini["cubre"]: CUBRE.setdefault(c, []).append((ini["id"], C.DMMA_ACCION[ini["id"]]))
+for c in CRIT:
+    if c["objetivo"] > c["actual"] and c["id"] not in CUBRE: CUBRE[c["id"]] = [("Métricas", C.DMMA_HUERFANOS)]
+def dmma(t):
+    """Puntaje DMMA (0 a 5) con las acciones terminadas hasta el mes t."""
+    return sum(PESO_AREA[c["area"]] * c["peso"] * (c["objetivo"] if any(termino(a, t) for _, a in CUBRE.get(c["id"], [])) else c["actual"])
+               for c in CRIT)
+ESCALON = {0: 25, 25: 50, 50: 100, 100: 100}
+def ia(t):
+    """Gobernanza de IA (0 a 5): 5 × promedio de las 29 preguntas, con un escalón por acción terminada."""
+    v = {p["n"]: p["valor"] for p in EV["ia"]["preguntas"]}
+    for cod, preguntas in C.IA_ACCION.items():
+        if termino(cod, t):
+            for n in preguntas: v[n] = ESCALON[v[n]]
+    return 5 * sum(v.values()) / len(v) / 100
+INICIO_EVAL = ym("2026-11")                 # fecha de las dos evaluaciones formales
+def eval_trimestral(f, m):
+    return f(INICIO_EVAL) if m <= INICIO_EVAL else f(max(trimestre(m), INICIO_EVAL))
+def meta_trayectoria(f, t):
+    """Compromiso: lo que ya terminó un trimestre antes de la evaluación (la evaluación registra con un trimestre de holgura)."""
+    return redondear(f(atras(t, 3)), 2)
+TRAYECTORIAS = {"19": dmma, "38": ia}
 
 # ---------------------------------------------------------------- series
 S = {}            # indicador -> {mes: valor}
@@ -93,15 +138,24 @@ def generar():
         S[ind] = {m: f(m) for m in MESES}
     p = PI
     # --- D. Datos
-    trimestres = lambda m: meses_activa("S-04", m) // 3
-    for k, base in zip("abcd", (3, 2, 3, 2)):
-        serie("19" + k, lambda m, base=base: min(4.0, round(base + 0.1 * trimestres(m), 1)))
-    serie("19", lambda m: round(np.mean([S["19" + k][m] for k in "abcd"]), 2))
+    serie("19", lambda m: round(eval_trimestral(dmma, m), 4))
     q = p["PI2.2"]
     serie("PI2.2", lambda m: q["base"] if meses_activa("S-04", m) == 0 else
           clamp(q["base"] + q["ritmo"] * meses_activa("S-04", m) + q["sigma"] * z("PI2.2", m), 0, q["techo"]))
     serie("21", lambda m: clamp(p["21"]["base"] + p["21"]["coef_pi22"] * S["PI2.2"][m] + p["21"]["sigma"] * z("21", m), 0, 100))
     serie("22", lambda m: clamp(p["22"]["base"] - (p["22"]["caida_cierre"] if cierre(m) else 0) + p["22"]["sigma"] * z("22", m), 0, 100))
+    # Indicadores nuevos de gobierno de datos: se miden desde 2027 (antes, «Por levantar» con el valor de partida)
+    GD = {"GD1": ([("2026-12", 10), ("2027-12", 30), ("2028-12", 80), ("2030-12", 90)], 2),
+          "GD2": ([("2026-12", 5), ("2027-12", 20), ("2028-12", 60), ("2030-12", 80)], 2),
+          "GD3": ([("2027-12", 4), ("2028-12", 0.8), ("2030-12", 0.7)], 0.2),
+          "GD4": ([("2026-12", 40), ("2027-12", 60), ("2028-12", 90)], 2),
+          "GD5": ([("2026-12", 20), ("2027-12", 100)], 3),
+          "GD6": ([("2026-12", 30), ("2027-06", 100)], 2)}
+    for ind, (hs, sd) in GD.items():
+        pts = [(ym(a), v) for a, v in hs]
+        serie(ind, lambda m, ind=ind, pts=pts, sd=sd: clamp(hitos(m, pts) + (sd * z(ind, m) if pts[0][0] < m < pts[-1][0] else 0), 0, 100))
+        for m in MESES:
+            if m < ym("2027-01"): ETQ[(ind, m)] = "Por levantar"
     # --- E. Seguridad
     q = p["23"]; previo = [0.0]
     def cifrado(m):
@@ -135,10 +189,7 @@ def generar():
     serie("35", lambda m: clamp(q["base"] + q["ritmo"] * meses_activa("S-06", m) + q["sigma"] * z("35", m), 0, q["techo"]))
     estres_ia = lambda m: 3 if P["escenarios_estres"]["chatbot_manipulado"] and m == date(2027, 5, 1) else 0
     serie("36", lambda m: round(p["36"]["base"] * V[m] * (1 + p["36"]["sigma"] * z("36", m))) + estres_ia(m))
-    fin_s06 = ACC["S-06"]["fin"]
-    for k, base, sube in (("a", 2, 1), ("b", 2, 0), ("c", 3, 0), ("d", 2, 1)):
-        serie("38" + k, lambda m, base=base, sube=sube: base + (sube if m > fin_s06 else 0))
-    serie("38", lambda m: round(np.mean([S["38" + k][m] for k in "abcd"]), 2))
+    serie("38", lambda m: round(eval_trimestral(ia, m), 4))
     serie("PI2.1", lambda m: clamp(hitos(m, [(ym("2026-12"), 0), (ym("2027-12"), 20), (ym("2028-12"), 80), (ym("2029-12"), 100)])
                                    + (2 * z("PI2.1", m) if ym("2027-01") <= m < ym("2029-12") else 0), 0, 100))
     # --- I. Operación
@@ -273,6 +324,11 @@ def validar(fs):
     if por["PI1.1"][CORTE_OP] != 0: fallas.append("PI1.1: afirma certificaciones antes de S-03")
     if abs(np.mean([v for m, v in por["53r"].items() if m.year == 2026]) - 100) > 3: fallas.append("53r: el promedio de 2026 se aleja de 100")
     if por["AC1.2"][date(2026, 10, 1)] != 3: fallas.append("AC1.2: no respeta el ancla real")
+    if abs(dmma(INICIO_EVAL) - 1.565) > 1e-6: fallas.append("DMMA: la suma ponderada no reproduce 1,565 de la matriz")
+    if abs(ia(INICIO_EVAL) * 20 - 37.07) > 0.01: fallas.append("IA: el promedio no reproduce 37,07 % de la evaluación")
+    if abs(dmma(ym("2030-12")) - 3.225) > 1e-6: fallas.append("DMMA: con todas las acciones terminadas no se llega a la meta 3,225")
+    sin_accion = [c["id"] for c in CRIT if c["objetivo"] > c["actual"] and c["id"] not in CUBRE]
+    if sin_accion: fallas.append(f"DMMA: criterios con brecha sin acción {sin_accion}")
     return fallas
 
 # ---------------------------------------------------------------- SQL
@@ -302,7 +358,11 @@ def sql_base():
         ("unidad_indices", "Índice base 2026 = 100", VERSION, "Costos y tiempos sin cifras absolutas"),
         ("documento_fuente", "Diagnósticos COBIT 2019 (13-nov-2026), BD del BSC (BD_Dashboard_TI_Addi.xlsx) y catálogo de generación", VERSION, "Elemento 2 del encabezado"),
         ("dias_vigencia", "45", VERSION, "Elemento 3: días tras los cuales el dato se marca desactualizado"),
-        ("pausado", "no", VERSION, "El equipo puede pausar el reloj simulado")]))
+        ("pausado", "no", VERSION, "El equipo puede pausar el reloj simulado"),
+        ("vista_defecto", "escenario", VERSION, "Vista con que abre el tablero: escenario (corte del plan) u hoy (corte operativo)"),
+        ("simulador_variabilidad", "0.028", VERSION, "Desvío de los retrasos de las acciones (log), calibrado con plan_seguimiento"),
+        ("simulador_prob_termina", "1", VERSION, "Probabilidad de que una acción termine (metas logrables: todas terminan)"),
+        ("simulador_semilla", "20261130", VERSION, "Semilla del Monte Carlo del simulador")]))
     o.append(insert("supuestos", ["id", "supuesto", "valor"], C.SUPUESTOS))
     ev = [(date(2026, 3, 25), "Incidente de seguridad", "incidente real", 1, "Hecho público verificado por el equipo (BSC)")]
     for y in range(2023, 2031):
@@ -316,7 +376,10 @@ def sql_base():
     o.append(insert("diagnostico_awareness", ["objetivo", "importancia", "desempeno", "quien", "auditado", "formal", "responsable", "etiqueta_evidencia", "justificacion"],
                     [(a["objetivo"], a["importancia"], a["desempeno"], a["quien"], a["auditado"], a["formal"], a["responsable"], a["etiqueta"], a["justificacion"]) for a in D["awareness"]]))
     o.append(insert("procesos_madurez", ["objetivo", "version", "nivel", "etiqueta_evidencia", "etiqueta_dato", "fecha", "aprobador", "evidencia"],
-                    [(c["objetivo"], 1, c["nivel"], c["etiqueta"], "Estimado", date(2026, 11, 13), "Carga única · Diagnóstico de Control v4", c["observacion"]) for c in D["control"]]))
+                    [(c["objetivo"], 1, c["nivel"], c["etiqueta"], "Estimado", date(2026, 11, 13), "Carga única · Diagnóstico de Control v4", c["observacion"]) for c in D["control"]]
+                    + [("APO14", 1, NIVEL_APO14, "NV", "Estimado", date(2026, 11, 28), "Carga única · Matriz DMMA DAMA-DMBOK2",
+                        f"El Diagnóstico de Control no evalúa APO14: se toma la DMMA ({redondear(dmma(INICIO_EVAL), 2)} = nivel {NIVEL_APO14}, Repetible). "
+                        "Evidencia mayoritariamente [Supuesto]")]))
     def objetivo_nivel(cod):
         base = 3 if aw[cod]["importancia"] >= 4 else 2
         return max(base, NIVEL.get(cod, 0))
@@ -329,9 +392,11 @@ def sql_base():
                     [(e, n, i + 1, t, v) for (e, n), items in C.DIAG_BSC.items() for i, (t, v) in enumerate(items)]))
     o.append(insert("objetivos_bsc", ["codigo", "perspectiva", "nombre", "contribuye_a"], C.OBJETIVOS_BSC))
     o.append(insert("indicadores", ["indicador_id", "elemento", "seccion", "pestana", "objetivo_bsc", "nombre", "unidad", "sentido", "tipo", "reloj", "clase", "ancla",
-                                    "formula", "sigma", "rango_min", "rango_max", "umbral_rojo", "responsable", "fuente", "que_mide", "impacto", "decision", "principal"],
+                                    "formula", "sigma", "rango_min", "rango_max", "umbral_rojo", "responsable", "fuente", "que_mide", "impacto", "decision", "principal",
+                                    "inicio_compromiso", "nist"],
                     [(i["id"], i["elemento"], i["seccion"], i["pestana"], i["objetivo_bsc"], i["nombre"], i["unidad"], i["sentido"], i["tipo"], i["reloj"], i["clase"], i["ancla"],
-                      i["formula"], i["sigma"], i["rango"][0], i["rango"][1], i["rojo"], i["responsable"], i["fuente"], i["que_mide"], i["impacto"], i["decision"], i["principal"])
+                      i["formula"], i["sigma"], i["rango"][0], i["rango"][1], i["rojo"], i["responsable"], i["fuente"], i["que_mide"], i["impacto"], i["decision"], i["principal"],
+                      ym(i["compromiso"]) if i["compromiso"] else None, C.NIST.get(i["id"]))
                      for i in C.INDICADORES]))
     metas = []
     for i in C.INDICADORES:
@@ -349,7 +414,21 @@ def sql_base():
             metas += [(i["id"], y, *((C.METAS_BSC[(i["id"], y)][0], "BD del BSC · " + C.METAS_BSC[(i["id"], y)][1])
                                      if (i["id"], y) in C.METAS_BSC else (i["metas"], "Catálogo de generación")))
                       for y in range(2027, 2031)]
+    tray = []
+    for ind, f in TRAYECTORIAS.items():
+        cortes = [INICIO_EVAL] + [ym(f"{y}-{mm:02d}") for y in range(2027, 2031) for mm in (3, 6, 9, 12)]
+        filas_t = [(ind, INICIO_EVAL, redondear(f(INICIO_EVAL), 2), "Línea base de la evaluación")]
+        filas_t += [(ind, t, meta_trayectoria(f, t), "Trayectoria del plan (evaluación trimestral, un trimestre de holgura)") for t in cortes[1:]]
+        prev = None
+        for r in filas_t:                                   # solo los cambios de escalón
+            if r[2] != prev: tray.append(r); prev = r[2]
+        metas = [mt for mt in metas if mt[0] != ind]
+        anual = lambda y: [r[2] for r in filas_t if r[1] <= date(y, 12, 1)][-1]
+        metas += [(ind, y, anual(y), "Evaluación formal (línea base)" if y == 2026 else "Trayectoria del plan · " + C.PROPUESTA) for y in range(2026, 2030)]
+        metas += [(ind, 2030, {"19": anual(2030), "38": 3.05}[ind], "Meta del documento (IA: Avanzado 61 %, requiere acciones 2029–2030 por definir)" if ind == "38"
+                   else "Trayectoria del plan · " + C.PROPUESTA)]
     o.append(insert("metas", ["indicador_id", "anio", "meta", "origen"], metas))
+    o.append(insert("metas_trayectoria", ["indicador_id", "desde", "meta", "origen"], tray))
     fecha = lambda s: ym(s) if s else None
     o.append(insert("iniciativas_plan", ["codigo", "accion", "ruta", "objetivo_bsc", "objetivo_cobit", "responsable", "inicio", "fin", "indicador_objetivo", "peso_presupuesto", "origen", "estado_bsc"],
                     [(a[0], a[1], a[2], a[3], a[4], a[5], fecha(a[6]), fecha(a[7]), a[8], a[9], a[10], a[11]) for a in C.INICIATIVAS]))
@@ -359,9 +438,20 @@ def sql_base():
     o.append(insert("modelos_ia", ["modelo_id", "nombre", "riesgo", "dueno", "estado", "proxima_revision", "apagado_rapido", "usos_no_permitidos", "ancla"], C.MODELOS_IA))
     v = [(i["cobit"], i["id"], None, None) for i in C.INDICADORES if i["cobit"] and i["principal"]]
     v += [(a[4], None, a[0], None) for a in C.INICIATIVAS] + [("APO09", "PI3.2", None, None)]
+    v += [(obj, None, cod, None) for cod, objs in C.VINCULOS_EXTRA.items() for obj in objs]
     v += [(r[6], None, None, r[0]) for r in C.RIESGOS]
     o.append(insert("vinculos_objetivo", ["objetivo", "indicador_id", "accion", "riesgo_id"], v))
     o.append(insert("plan_seguimiento", ["codigo", "periodo", "avance", "gasto_plan", "gasto_real"], SEG))
+    d, a = EV["dmma"], EV["ia"]
+    pilar = {n: p for p, ns in C.IA_PILARES.items() for n in ns}
+    ev = [("DMMA", c["id"], c["area"], c["dimension"], c["pregunta"], PESO_AREA[c["area"]], c["peso"], c["actual"], c["objetivo"], c["evidencia"], ym(d["fecha"][:7]))
+          for c in d["criterios"]]
+    ev += [("IA", f"IA-{p['n']:02d}", pilar[p["n"]], None, p["pregunta"], 1.0, round(1 / len(a["preguntas"]), 6), p["valor"] / 20, None, None, ym(a["fecha"][:7]))
+           for p in a["preguntas"]]
+    o.append(insert("evaluaciones", ["instrumento", "criterio", "area", "dimension", "pregunta", "peso_area", "peso", "nivel", "objetivo", "evidencia", "fecha"], ev))
+    ci = [("DMMA", c, ini, acc) for c, lst in sorted(CUBRE.items()) for ini, acc in lst]
+    ci += [("IA", f"IA-{n:02d}", None, acc) for acc, ns in C.IA_ACCION.items() for n in ns]
+    o.append(insert("criterio_iniciativa", ["instrumento", "criterio", "iniciativa_eval", "accion"], ci))
     return "\n".join(o)
 
 def main():

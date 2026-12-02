@@ -39,7 +39,7 @@ function Item({ p, activo, ir }: { p: PropuestaDetalle; activo: boolean; ir: () 
   const sube = (p.nivel_propuesto ?? 0) > (p.nivel_actual ?? 0)
   return (
     <button type="button" onClick={ir} aria-current={activo}
-      className={`flex flex-col gap-0.5 rounded-xl bg-papel p-3.5 text-left ${activo ? 'border-2 border-tinta' : 'border border-linea hover:border-tinta-3'}`}>
+      className={`flex flex-col gap-0.5 rounded-tarjeta bg-papel p-3.5 text-left ${activo ? 'border-2 border-tinta' : 'border border-linea hover:border-tinta-3'}`}>
       <span className="flex items-center justify-between gap-2 text-[14px] font-semibold">{p.objetivo}<span className={`cifra ${sube ? 'text-verde' : 'text-rojo'}`}>{p.nivel_actual} → {p.nivel_propuesto}</span></span>
       <span className="truncate text-[13px] text-tinta-2">{p.nombre}</span>
       <span className="text-xs text-tinta-3">{p.estado === 'pendiente' ? (p.puede_decidir ? `Corte ${mes(p.corte)}, decides como ${p.rol}` : p.explicacion) : `${p.estado[0].toUpperCase()}${p.estado.slice(1)}`}</span>
@@ -74,7 +74,7 @@ function Confirmacion({ id }: { id: string }) {
   const sube = (p.nivel_propuesto ?? 0) > (p.nivel_actual ?? 0)
 
   return (
-    <article aria-labelledby="titulo-propuesta" className="flex flex-col gap-5 rounded-xl border border-linea bg-papel p-6">
+    <article aria-labelledby="titulo-propuesta" className="flex flex-col gap-5 rounded-tarjeta border border-linea bg-papel p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <span className="text-[13px] text-tinta-2">Dominio {p.dominio}, corte del plan {mes(p.corte, true)}</span>
@@ -100,7 +100,7 @@ function Confirmacion({ id }: { id: string }) {
       </div>
 
       {p.vinculos && (
-        <div className="grid grid-cols-1 gap-4 rounded-xl bg-lienzo p-4 text-[13px] md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 rounded-tarjeta bg-lienzo p-4 text-[13px] md:grid-cols-3">
           <div className="flex flex-col gap-1"><b>Indicadores ligados</b>{p.vinculos.indicadores.map((i) => <span key={i.id} className="flex items-center gap-2"><Semaforo s={i.semaforo} corto />{i.nombre} <span className="cifra text-tinta-2">{num(i.valor)}</span></span>)}{!p.vinculos.indicadores.length && <span className="text-tinta-2">Ninguno</span>}</div>
           <div className="flex flex-col gap-1"><b>Acciones del plan</b>{p.vinculos.acciones.map((a) => <span key={a.codigo}><b>{a.codigo}</b> {a.accion} <span className="text-tinta-2">({mes(a.inicio)} a {mes(a.fin)})</span></span>)}{!p.vinculos.acciones.length && <span className="text-tinta-2">Ninguna</span>}</div>
           <div className="flex flex-col gap-1"><b>Riesgos</b>{p.vinculos.riesgos.map((r) => <span key={r.id}><b>{r.id}</b> {r.riesgo}</span>)}{!p.vinculos.riesgos.length && <span className="text-tinta-2">Ninguno</span>}</div>
@@ -120,7 +120,7 @@ function Confirmacion({ id }: { id: string }) {
           <span className="text-[13px] text-tinta-2">{p.explicacion} Tu nombre quedará en el historial.</span>
           <label htmlFor="motivo" className="text-sm font-semibold">Comentario o motivo <span className="font-normal text-tinta-2">(obligatorio para rechazar)</span></label>
           <textarea id="motivo" ref={motivoRef} rows={3} value={motivo} onChange={(e) => { setMotivo(e.target.value); setError('') }}
-            className="rounded-lg border border-linea px-3 py-2.5 text-[14px] focus:border-acento" />
+            className="rounded-control border border-linea px-3 py-2.5 text-[14px] focus:border-acento" />
           {error && <Aviso tipo="error">{error}</Aviso>}
           <div className="flex flex-wrap justify-end gap-3">
             <Boton variante="peligro" disabled={decidir.isPending}
@@ -128,7 +128,7 @@ function Confirmacion({ id }: { id: string }) {
               {intencion === 'rechazar' ? 'Confirmar rechazo' : 'Rechazar'}
             </Boton>
             <button ref={aprobarRef} type="button" disabled={decidir.isPending} onClick={() => decidir.mutate('aprobar')}
-              className="inline-flex min-h-10 items-center rounded-lg bg-verde px-5 text-[14px] font-semibold text-white hover:bg-[#186a43] disabled:opacity-50">
+              className="inline-flex min-h-10 items-center rounded-control bg-verde px-5 text-[14px] font-semibold text-sobre-fuerte hover:brightness-95 disabled:opacity-50">
               {intencion === 'aprobar' ? 'Confirmar aprobación' : 'Aprobar cambio'}
             </button>
           </div>
@@ -139,9 +139,9 @@ function Confirmacion({ id }: { id: string }) {
 }
 
 function Nivel({ titulo, n, resaltado }: { titulo: string; n: number | null; resaltado?: 'verde' | 'rojo' }) {
-  const color = resaltado === 'verde' ? 'border-verde bg-verde/5 text-verde' : resaltado === 'rojo' ? 'border-rojo bg-rojo/5 text-rojo' : 'border-linea bg-lienzo'
+  const color = resaltado === 'verde' ? 'border-verde bg-ok-fondo text-verde' : resaltado === 'rojo' ? 'border-rojo bg-fuera-fondo text-rojo' : 'border-linea bg-lienzo'
   return (
-    <div className={`flex min-w-28 flex-col items-center rounded-xl border px-5 py-3 ${color}`}>
+    <div className={`flex min-w-28 flex-col items-center rounded-tarjeta border px-5 py-3 ${color}`}>
       <span className="text-xs">{titulo}</span>
       <span className="cifra text-[40px] font-semibold leading-none">{n ?? '—'}</span>
       <span className="text-xs">{n != null ? NIVELES[n] : ''}</span>
